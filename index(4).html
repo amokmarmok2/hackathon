@@ -1,0 +1,2616 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoVolunteers | Almaty</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <style>
+      :root {
+        --bg-body: #f3f4f6;
+        --primary: #10b981;
+        --primary-hover: #059669;
+        --secondary: #3b82f6;
+        --text-main: #1f2937;
+        --text-muted: #6b7280;
+        --card-bg: #ffffff;
+        --danger: #ef4444;
+        --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        --shadow-md:
+          0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        --shadow-lg:
+          0 10px 15px -3px rgba(0, 0, 0, 0.1),
+          0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Inter", sans-serif;
+      }
+      body {
+        background-color: var(--bg-body);
+        color: var(--text-main);
+        overflow-x: hidden;
+      }
+
+      header {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(10px);
+        padding: 15px 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        box-shadow: var(--shadow-sm);
+      }
+      .logo {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      nav {
+        display: flex;
+        gap: 10px;
+        background: #e5e7eb;
+        padding: 5px;
+        border-radius: 12px;
+      }
+      .tab-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-size: 15px;
+        cursor: pointer;
+        padding: 8px 16px;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        font-weight: 500;
+      }
+      .tab-btn:hover {
+        color: var(--text-main);
+      }
+      .tab-btn.active {
+        background: var(--card-bg);
+        color: var(--text-main);
+        box-shadow: var(--shadow-sm);
+      }
+
+      .btn {
+        background-color: var(--primary);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 14px;
+        text-align: center;
+      }
+      .btn:hover {
+        background-color: var(--primary-hover);
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-md);
+      }
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .btn-outline {
+        background: transparent;
+        border: 2px solid var(--primary);
+        color: var(--primary);
+      }
+      .btn-outline:hover {
+        background: var(--primary);
+        color: white;
+      }
+      .btn-secondary {
+        background-color: var(--secondary);
+      }
+      .btn-secondary:hover {
+        background-color: #2563eb;
+      }
+
+      main {
+        padding: 30px 40px;
+        height: calc(100vh - 70px);
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+      .tab-content {
+        display: none;
+        height: 100%;
+        animation: fadeUp 0.4s ease forwards;
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      .tab-content.active {
+        display: block;
+        opacity: 1;
+        transform: translateY(0);
+      }
+      @keyframes fadeUp {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .map-container {
+        position: relative;
+        width: 100%;
+        height: 80vh;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: var(--shadow-md);
+        border: 4px solid white;
+      }
+      #map {
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+      }
+      .map-overlay-btn {
+        position: absolute;
+        bottom: 30px;
+        left: 0;
+        right: 0;
+        margin: 0 auto;
+        width: fit-content;
+        z-index: 1000;
+        padding: 14px 28px;
+        font-size: 16px;
+        border-radius: 50px;
+        box-shadow: var(--shadow-lg);
+      }
+
+      #city-stats {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(10px);
+        padding: 15px;
+        border-radius: 12px;
+        box-shadow: var(--shadow-md);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        width: 250px;
+      }
+
+      .grid-layout {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 24px;
+        margin-top: 20px;
+      }
+      .card {
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: var(--shadow-sm);
+        border: 1px solid rgba(0, 0, 0, 0.04);
+        transition: transform 0.2s;
+      }
+      .card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-md);
+      }
+      .card h3 {
+        margin-bottom: 8px;
+        color: var(--text-main);
+        font-size: 18px;
+      }
+      .card p {
+        color: var(--text-muted);
+        font-size: 14px;
+        line-height: 1.5;
+        margin-bottom: 15px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #d1fae5;
+        color: #065f46;
+      }
+
+      /* SIDEBAR */
+      #sidebar {
+        position: fixed;
+        top: 0;
+        right: -450px;
+        width: 400px;
+        height: 100vh;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+        border-left: 1px solid rgba(255, 255, 255, 0.5);
+        transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 2000;
+        padding: 40px;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+      }
+      #sidebar.open {
+        right: 0;
+      }
+      .close-sidebar {
+        align-self: flex-end;
+        background: #f3f4f6;
+        border: none;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: var(--text-muted);
+        transition: 0.2s;
+      }
+      .close-sidebar:hover {
+        background: #e5e7eb;
+        color: var(--text-main);
+      }
+
+      .auth-form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin-top: 30px;
+      }
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .form-group label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+      .auth-form input,
+      .auth-form textarea,
+      .auth-form select {
+        padding: 12px 16px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 14px;
+        outline: none;
+        background: #f9fafb;
+        transition: 0.2s;
+        font-family: "Inter", sans-serif;
+      }
+      .auth-form input:focus,
+      .auth-form textarea:focus,
+      .auth-form select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        background: white;
+      }
+      .switch-link {
+        font-size: 14px;
+        text-align: center;
+        color: var(--secondary);
+        text-decoration: none;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      /* PROFILE */
+      .profile-header {
+        text-align: center;
+        margin-bottom: 25px;
+        margin-top: 20px;
+      }
+      .avatar-placeholder {
+        width: 80px;
+        height: 80px;
+        background: var(--primary);
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        font-weight: bold;
+        margin: 0 auto 15px auto;
+      }
+      .info-item {
+        font-size: 14px;
+        margin-bottom: 8px;
+        color: var(--text-main);
+      }
+      .info-item strong {
+        color: var(--text-muted);
+      }
+      .bio-box {
+        background: #f3f4f6;
+        padding: 16px;
+        border-radius: 12px;
+        font-size: 14px;
+        color: var(--text-muted);
+        margin-top: 15px;
+        margin-bottom: 20px;
+      }
+
+      /* MODAL */
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 3000;
+        align-items: center;
+        justify-content: center;
+      }
+      .modal-content {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        width: 500px;
+        max-width: 90%;
+        box-shadow: var(--shadow-lg);
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+      .ai-result-box {
+        background: #eff6ff;
+        border: 1px dashed var(--secondary);
+        border-radius: 12px;
+        padding: 15px;
+        font-size: 14px;
+        display: none;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      #profile-section,
+      #register-section {
+        display: none;
+      }
+      .section-header {
+        margin-bottom: 20px;
+      }
+      .section-header h2 {
+        font-size: 28px;
+        color: var(--text-main);
+        margin-bottom: 5px;
+      }
+      .section-header p {
+        color: var(--text-muted);
+      }
+
+      /* TOAST уведомление вместо alert */
+      #toast {
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        background: #1f2937;
+        color: white;
+        padding: 12px 24px;
+        border-radius: 50px;
+        font-size: 14px;
+        font-weight: 500;
+        z-index: 9999;
+        opacity: 0;
+        transition:
+          opacity 0.3s,
+          transform 0.3s;
+        pointer-events: none;
+      }
+      #toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+      #toast.success {
+        background: var(--primary);
+      }
+      #toast.error {
+        background: var(--danger);
+      }
+
+      /* E-Waste статус-бейджи */
+      .status-badge {
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      /* Скролл для ewaste-tab */
+      #ewaste-tab {
+        overflow-y: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="toast"></div>
+
+    <header>
+      <div class="logo">
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+        </svg>
+        EcoVolunteers
+      </div>
+      <nav>
+        <button class="tab-btn active" onclick="openTab('map-tab', this)">
+          Карта
+        </button>
+        <button class="tab-btn" onclick="openTab('volunteers-tab', this)">
+          Задачи
+        </button>
+        <button class="tab-btn" onclick="openTab('ewaste-tab', this)">
+          E-Waste
+        </button>
+        <button class="tab-btn" onclick="openTab('moderators-tab', this)">
+          Модераторы
+        </button>
+      </nav>
+      <button class="btn btn-outline" onclick="toggleSidebar()">
+        Личный кабинет
+      </button>
+    </header>
+
+    <main>
+      <!-- КАРТА -->
+      <section id="map-tab" class="tab-content active">
+        <div class="map-container">
+          <div id="map"></div>
+          <div id="city-stats">
+            <h4 style="margin-bottom: 10px; font-size: 15px">
+              📊 Эко-статус Алматы
+            </h4>
+            <div
+              style="
+                font-size: 13px;
+                color: var(--text-muted);
+                margin-bottom: 5px;
+              "
+            >
+              Активных проблем:
+              <strong id="stat-count" style="color: var(--text-main)">0</strong>
+            </div>
+            <div
+              style="
+                font-size: 13px;
+                color: var(--text-muted);
+                margin-bottom: 5px;
+              "
+            >
+              Индекс загрязнения:
+              <strong id="stat-index" style="color: var(--danger)">0/10</strong>
+            </div>
+            <div style="font-size: 13px; color: var(--text-muted)">
+              Частый мусор:
+              <strong id="stat-type" style="color: var(--secondary)"
+                >Неизвестно</strong
+              >
+            </div>
+          </div>
+          <button class="btn map-overlay-btn" onclick="openProblemModal()">
+            📍 Сообщить о проблеме
+          </button>
+        </div>
+      </section>
+
+      <!-- ЗАДАЧИ -->
+      <section
+        id="volunteers-tab"
+        class="tab-content"
+        style="
+          overflow-y: auto;
+          height: calc(100vh - 70px);
+          padding-bottom: 40px;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+          "
+        >
+          <div class="section-header" style="margin-bottom: 0">
+            <h2>Актуальные задачи</h2>
+            <p>Присоединяйтесь к субботникам и командам в вашем районе.</p>
+          </div>
+          <button
+            class="btn"
+            id="create-task-btn"
+            onclick="openTaskModal()"
+            style="white-space: nowrap; display: none"
+          >
+            + Создать задачу
+          </button>
+        </div>
+        <div class="grid-layout" id="tasks-list">
+          <p style="color: var(--text-muted)">Загрузка...</p>
+        </div>
+      </section>
+
+      <!-- E-WASTE -->
+      <section id="ewaste-tab" class="tab-content">
+        <div class="section-header">
+          <h2>Вывоз электромусора</h2>
+          <p>Оставьте заявку, и наши партнеры заберут старую технику.</p>
+        </div>
+        <button
+          class="btn"
+          onclick="openEwasteModal()"
+          style="margin-bottom: 20px"
+        >
+          + Новая заявка
+        </button>
+        <div class="grid-layout" id="ewaste-list">
+          <p style="color: var(--text-muted)">Загрузка...</p>
+        </div>
+      </section>
+
+      <!-- МОДЕРАТОРЫ -->
+      <section
+        id="moderators-tab"
+        class="tab-content"
+        style="overflow-y: auto; height: calc(100vh - 70px); padding-bottom: 40px;"
+      >
+        <div class="section-header">
+          <h2>Команда модераторов</h2>
+          <p>Администраторы и доверенные участники нашей платформы.</p>
+        </div>
+        <div class="grid-layout" id="moderators-list">
+          <p style="color: var(--text-muted)">Загрузка...</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar">
+      <button class="close-sidebar" onclick="toggleSidebar()">✖</button>
+
+      <div id="login-section">
+        <h2>С возвращением!</h2>
+        <form class="auth-form" id="login-form">
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="login-email" required />
+          </div>
+          <div class="form-group">
+            <label>Пароль</label>
+            <input type="password" id="login-password" required />
+          </div>
+          <button type="submit" class="btn" id="login-btn">Войти</button>
+          <span class="switch-link" onclick="switchAuth('register')"
+            >Создать новый аккаунт</span
+          >
+        </form>
+      </div>
+
+      <div id="register-section">
+        <h2>Регистрация</h2>
+        <form class="auth-form" id="register-form">
+          <div class="form-group">
+            <label>ФИО</label>
+            <input type="text" id="reg-ns" required />
+          </div>
+          <div class="form-group">
+            <label>Телефон</label>
+            <input
+              type="tel"
+              id="reg-phone"
+              placeholder="+77001234567"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="reg-email" required />
+          </div>
+          <div class="form-group">
+            <label>Пароль</label>
+            <input type="password" id="reg-password" required />
+          </div>
+          <button type="submit" class="btn" id="register-btn">
+            Создать аккаунт
+          </button>
+          <span class="switch-link" onclick="switchAuth('login')"
+            >Уже есть аккаунт? Войти</span
+          >
+        </form>
+      </div>
+
+      <div id="profile-section">
+        <div class="profile-header">
+          <div class="avatar-placeholder" id="profile-avatar-letter">?</div>
+          <h2 id="profile-name">Имя</h2>
+          <span class="badge" id="profile-role" style="margin-top: 5px"
+            >Роль</span
+          >
+        </div>
+
+        <div class="info-item">
+          <strong>ID:</strong> #<span id="profile-id"></span>
+        </div>
+        <div class="info-item">
+          <strong>Email:</strong> <span id="profile-email"></span>
+        </div>
+        <div class="info-item">
+          <strong>Телефон:</strong> <span id="profile-phone"></span>
+        </div>
+
+        <div class="bio-box">
+          <strong
+            style="color: var(--text-main); display: block; margin-bottom: 5px"
+            >О себе:</strong
+          >
+          <textarea
+            id="profile-bio"
+            rows="4"
+            placeholder="Расскажите о себе..."
+            style="
+              width: 100%;
+              background: transparent;
+              border: none;
+              outline: none;
+              resize: none;
+              font-size: 14px;
+              color: var(--text-muted);
+              font-family: &quot;Inter&quot;, sans-serif;
+            "
+          ></textarea>
+          <button
+            class="btn"
+            id="save-bio-btn"
+            onclick="saveBio()"
+            style="width: 100%; margin-top: 10px; padding: 8px"
+          >
+            Сохранить
+          </button>
+        </div>
+
+        <div style="margin-top: 10px; margin-bottom: 20px">
+          <h4 style="font-size: 14px; margin-bottom: 8px">
+            Ваши заявки E-Waste:
+          </h4>
+          <div
+            id="my-ewaste-requests"
+            style="font-size: 13px; color: var(--text-muted)"
+          >
+            Загрузка...
+          </div>
+        </div>
+
+        <div style="margin-bottom: 20px; border-top: 1px solid #e5e7eb; padding-top: 16px;">
+          <h4 style="font-size: 14px; margin-bottom: 4px;">✉️ Написать модератору</h4>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Жалоба, вопрос или запрос на повышение роли</p>
+          <div class="form-group">
+            <label>Тема</label>
+            <select id="mod-topic" style="padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;background:#f9fafb;outline:none;">
+              <option value="rank_up">Повышение роли</option>
+              <option value="complaint">Жалоба</option>
+              <option value="other">Другое</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Сообщение</label>
+            <textarea id="mod-message" rows="3" placeholder="Опишите ситуацию..."
+              style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;
+                font-size:14px;background:#f9fafb;outline:none;resize:none;font-family:'Inter',sans-serif;"></textarea>
+          </div>
+          <button class="btn" id="mod-send-btn" onclick="sendModerationRequest()"
+            style="width:100%;padding:9px;">Отправить</button>
+        </div>
+
+        <button
+          id="admin-panel-btn"
+          class="btn"
+          style="
+            width: 100%;
+            margin-bottom: 10px;
+            background-color: var(--text-main);
+            display: none;
+          "
+          onclick="openAdminPanel()"
+        >
+          Управление платформой
+        </button>
+        <button
+          class="btn btn-outline"
+          style="width: 100%; border-color: var(--danger); color: var(--danger)"
+          onclick="logout()"
+        >
+          Выйти
+        </button>
+      </div>
+    </aside>
+
+    <!-- МОДАЛ: ЭКО-ПРОБЛЕМА -->
+    <div class="modal" id="problem-modal">
+      <div class="modal-content">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <h3 style="font-size: 20px">Сообщить об эко-проблеме</h3>
+          <button
+            style="
+              background: none;
+              border: none;
+              font-size: 20px;
+              cursor: pointer;
+            "
+            onclick="closeProblemModal()"
+          >
+            ✖
+          </button>
+        </div>
+        <form
+          id="problem-upload-form"
+          class="auth-form"
+          style="margin-top: 10px"
+        >
+          <div class="form-group">
+            <label>Фотография загрязнения</label>
+            <input type="file" id="problem-file" accept="image/*" required />
+          </div>
+          <div class="form-group">
+            <label>Местоположение</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input
+                type="text"
+                id="problem-location"
+                placeholder="Адрес или координаты (авто)"
+                style="flex:1;padding:10px 14px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;background:#f9fafb;outline:none;"
+              />
+              <button
+                type="button"
+                onclick="getGeoLocation()"
+                id="geo-btn"
+                title="Определить автоматически"
+                style="flex-shrink:0;padding:10px 12px;background:#e5e7eb;border:none;border-radius:8px;cursor:pointer;font-size:18px;"
+              >📍</button>
+            </div>
+            <span id="geo-status" style="font-size:12px;color:var(--text-muted);margin-top:4px;display:block;"></span>
+          </div>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            id="ai-analyze-btn"
+            onclick="runAIAnalysis()"
+          >
+            🤖 Проверить через ИИ
+          </button>
+          <div class="ai-result-box" id="ai-result">
+            <strong>Анализ нейросети:</strong>
+            <span id="ai-trash-type"></span>
+            <span id="ai-score"></span>
+            <p
+              id="ai-advice"
+              style="margin-top: 5px; color: var(--text-main); font-size: 13px"
+            ></p>
+          </div>
+          <div class="form-group">
+            <label>Описание и план действий</label>
+            <textarea
+              id="problem-desc"
+              rows="4"
+              required
+              placeholder="Опишите проблему..."
+            ></textarea>
+          </div>
+          <button type="submit" class="btn" id="problem-submit-btn">
+            Отправить на карту
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- МОДАЛ: E-WASTE -->
+    <div class="modal" id="ewaste-modal">
+      <div class="modal-content">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <h3 style="font-size: 20px">Новая заявка E-Waste</h3>
+          <button
+            style="
+              background: none;
+              border: none;
+              font-size: 20px;
+              cursor: pointer;
+            "
+            onclick="closeEwasteModal()"
+          >
+            ✖
+          </button>
+        </div>
+        <form class="auth-form" id="ewaste-form" style="margin-top: 10px">
+          <div class="form-group">
+            <label>Тип устройства</label>
+            <input
+              type="text"
+              id="ewaste-device"
+              placeholder="Ноутбук, телефон, телевизор..."
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label>Состояние</label>
+            <select id="ewaste-condition">
+              <option value="recycle">Под утилизацию</option>
+              <option value="parts">На запчасти</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Адрес</label>
+            <input
+              type="text"
+              id="ewaste-address"
+              placeholder="Улица, дом, квартира"
+              required
+            />
+          </div>
+          <button type="submit" class="btn" id="ewaste-submit-btn">
+            Отправить заявку
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- МОДАЛ: СОЗДАТЬ ЗАДАЧУ -->
+    <div class="modal" id="task-create-modal">
+      <div class="modal-content" style="max-height: 90vh; overflow-y: auto">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <h3 style="font-size: 20px">Новая задача</h3>
+          <button
+            style="
+              background: none;
+              border: none;
+              font-size: 20px;
+              cursor: pointer;
+            "
+            onclick="closeTaskModal()"
+          >
+            ✖
+          </button>
+        </div>
+        <form class="auth-form" id="task-create-form" style="margin-top: 10px">
+          <div class="form-group">
+            <label>Название задачи</label>
+            <input
+              type="text"
+              id="task-title"
+              placeholder="Напр.: Уборка парка Горького"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label>Описание</label>
+            <textarea
+              id="task-desc"
+              rows="4"
+              placeholder="Подробно опишите задачу..."
+              required
+            ></textarea>
+          </div>
+          <div class="form-group">
+            <label>Дата проведения</label>
+            <input type="date" id="task-date" required />
+          </div>
+          <div class="form-group">
+            <label>Нужно участников</label>
+            <input
+              type="number"
+              id="task-people"
+              min="1"
+              placeholder="15"
+              required
+            />
+          </div>
+          <button type="submit" class="btn" id="task-submit-btn">
+            Создать задачу
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- МОДАЛ: ДЕТАЛИ ЗАДАЧИ -->
+    <div class="modal" id="task-detail-modal">
+      <div
+        class="modal-content"
+        style="max-height: 90vh; overflow-y: auto; width: 560px"
+      >
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+          "
+        >
+          <h3
+            id="detail-title"
+            style="font-size: 21px; flex: 1; padding-right: 10px"
+          ></h3>
+          <button
+            style="
+              background: none;
+              border: none;
+              font-size: 20px;
+              cursor: pointer;
+              flex-shrink: 0;
+            "
+            onclick="closeTaskDetail()"
+          >
+            ✖
+          </button>
+        </div>
+
+        <!-- Мета-инфо -->
+        <div
+          style="
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 18px;
+          "
+        >
+          <p
+            id="detail-desc"
+            style="
+              font-size: 14px;
+              color: #1f2937;
+              line-height: 1.6;
+              margin-bottom: 12px;
+              white-space: pre-wrap;
+            "
+          ></p>
+          <div style="display: flex; gap: 16px; flex-wrap: wrap">
+            <span
+              id="detail-date"
+              style="font-size: 13px; color: #6b7280"
+            ></span>
+            <span
+              id="detail-people"
+              style="font-size: 13px; color: #6b7280"
+            ></span>
+          </div>
+        </div>
+
+        <!-- Кнопка участвовать -->
+        <button
+          class="btn"
+          id="detail-join-btn"
+          onclick="participateInTask()"
+          style="
+            width: 100%;
+            padding: 14px;
+            font-size: 15px;
+            margin-bottom: 20px;
+            display: none;
+          "
+        >
+          ✋ Участвовать
+        </button>
+        <p
+          id="detail-auth-hint"
+          style="
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            display: none;
+          "
+        >
+          <a
+            onclick="toggleSidebar()"
+            style="color: var(--secondary); cursor: pointer; font-weight: 600"
+            >Войдите в аккаунт</a
+          >, чтобы участвовать
+        </p>
+
+        <!-- Участники -->
+        <div>
+          <h4 style="font-size: 15px; color: #374151; margin-bottom: 12px">
+            👥 Участники
+          </h4>
+          <div
+            id="detail-members-list"
+            style="display: flex; flex-direction: column; gap: 8px"
+          >
+            <p style="color: var(--text-muted); font-size: 14px">Загрузка…</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛ: ДЕТАЛИ ЭКО-ПРОБЛЕМЫ -->
+    <div class="modal" id="problem-detail-modal" style="z-index:3200;">
+      <div class="modal-content" style="width:560px;max-width:95vw;max-height:90vh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;gap:10px;">
+          <h3 id="pd-title" style="font-size:20px;flex:1;"></h3>
+          <button onclick="closeProblemDetail()" style="background:none;border:none;font-size:20px;cursor:pointer;flex-shrink:0;">✖</button>
+        </div>
+
+        <!-- Фото -->
+        <div id="pd-photo-wrap" style="display:none;margin-bottom:16px;">
+          <img id="pd-photo" src="" alt="Фото проблемы"
+            style="width:100%;max-height:260px;object-fit:cover;border-radius:12px;border:1px solid #e5e7eb;">
+        </div>
+
+        <!-- Метаданные -->
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:16px;margin-bottom:16px;display:flex;flex-direction:column;gap:8px;">
+          <div id="pd-score" style="font-size:14px;"></div>
+          <div id="pd-type"  style="font-size:14px;"></div>
+          <div id="pd-addr" style="font-size:13px;color:#6b7280;"></div>
+        </div>
+
+        <!-- Описание -->
+        <div style="margin-bottom:16px;">
+          <h4 style="font-size:14px;color:#374151;margin-bottom:6px;">📝 Описание</h4>
+          <p id="pd-desc" style="font-size:14px;color:#1f2937;line-height:1.7;white-space:pre-wrap;"></p>
+        </div>
+
+        <!-- Совет ИИ -->
+        <div id="pd-advice-wrap" style="display:none;background:#eff6ff;border:1px dashed #3b82f6;border-radius:10px;padding:14px;margin-bottom:16px;">
+          <h4 style="font-size:13px;color:#1d4ed8;margin-bottom:4px;">🤖 Совет ИИ</h4>
+          <p id="pd-advice" style="font-size:13px;color:#1e3a8a;line-height:1.6;"></p>
+        </div>
+
+        <!-- Кнопка закрытия -->
+        <div id="pd-resolve-wrap" style="display:none;">
+          <button onclick="resolveProblemFromDetail()"
+            class="btn" id="pd-resolve-btn"
+            style="width:100%;padding:12px;font-size:15px;background:#10b981;">
+            ✅ Отметить как решённую
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛ: АДМИН-ПАНЕЛЬ -->
+    <div class="modal" id="admin-panel-modal" style="z-index:3500;">
+      <div class="modal-content" style="width:680px;max-width:95vw;max-height:90vh;overflow-y:auto;display:flex;flex-direction:column;gap:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+          <h3 style="font-size:20px;">⚙️ Управление платформой</h3>
+          <button style="background:none;border:none;font-size:20px;cursor:pointer;" onclick="closeAdminPanel()">✖</button>
+        </div>
+
+        <!-- Вкладки внутри панели -->
+        <div style="display:flex;gap:6px;background:#f3f4f6;padding:4px;border-radius:10px;margin-bottom:20px;">
+          <button class="admin-tab-btn active" onclick="switchAdminTab('users-tab-admin', this)" style="flex:1;padding:8px;border:none;border-radius:7px;cursor:pointer;font-weight:600;font-size:13px;background:white;box-shadow:0 1px 2px rgba(0,0,0,.07);">👥 Пользователи</button>
+          <button class="admin-tab-btn" onclick="switchAdminTab('mod-tab-admin', this)" style="flex:1;padding:8px;border:none;border-radius:7px;cursor:pointer;font-weight:600;font-size:13px;background:transparent;color:#6b7280;">📋 Запросы</button>
+        </div>
+
+        <!-- Список пользователей -->
+        <div id="users-tab-admin">
+          <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <input id="admin-search" placeholder="Поиск по имени или email..." oninput="filterAdminUsers()"
+              style="flex:1;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;outline:none;background:#f9fafb;"/>
+          </div>
+          <div id="admin-users-list" style="display:flex;flex-direction:column;gap:8px;">
+            <p style="color:var(--text-muted);">Загрузка...</p>
+          </div>
+        </div>
+
+        <!-- Запросы на модерацию -->
+        <div id="mod-tab-admin" style="display:none;">
+          <div id="admin-mod-list" style="display:flex;flex-direction:column;gap:10px;">
+            <p style="color:var(--text-muted);">Загрузка...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+      const API_URL = "http://localhost:8000/api";
+      let map;
+      let currentCoords = null;
+      let requiresSubbotnik = false;
+      // Кэш роли пользователя — чтобы не делать лишний запрос при каждом рендере карточек
+      let cachedUserRole = null;
+
+      // ─── TOAST ─────────────────────────────────────────
+      function showToast(msg, type = "") {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.className = "show " + type;
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => {
+          t.className = "";
+        }, 3000);
+      }
+
+      // ─── ТАБЫ ──────────────────────────────────────────
+      function openTab(tabId, btnElement) {
+        document
+          .querySelectorAll(".tab-content")
+          .forEach((t) => t.classList.remove("active"));
+        document
+          .querySelectorAll(".tab-btn")
+          .forEach((b) => b.classList.remove("active"));
+        document.getElementById(tabId).classList.add("active");
+        btnElement.classList.add("active");
+        if (tabId === "map-tab" && map)
+          setTimeout(() => map.invalidateSize(), 100);
+        if (tabId === "ewaste-tab") loadEwaste();
+        if (tabId === "volunteers-tab") loadTasks();
+        if (tabId === "moderators-tab") loadModerators();
+      }
+
+      // ─── SIDEBAR ───────────────────────────────────────
+      function toggleSidebar() {
+        document.getElementById("sidebar").classList.toggle("open");
+        checkAuthStatus();
+      }
+      function switchAuth(mode) {
+        document.getElementById("login-section").style.display =
+          mode === "login" ? "block" : "none";
+        document.getElementById("register-section").style.display =
+          mode === "register" ? "block" : "none";
+        document.getElementById("profile-section").style.display = "none";
+      }
+
+      // ─── КАРТА ─────────────────────────────────────────
+      function initMap() {
+        map = L.map("map", { zoomControl: false }).setView(
+          [43.2389, 76.8897],
+          13,
+        );
+        L.control.zoom({ position: "bottomright" }).addTo(map);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(
+          map,
+        );
+        loadProblems();
+      }
+      initMap();
+
+      // ─── ГЕОКОДИНГ (адрес → координаты) ───────────────
+      async function geocodeAddress(address) {
+        try {
+          const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1&countrycodes=kz`;
+          const res = await fetch(url, { headers: { "Accept-Language": "ru" } });
+          const data = await res.json();
+          if (data && data.length > 0) {
+            return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+          }
+        } catch (e) {
+          console.warn("Geocoding failed:", e);
+        }
+        return null;
+      }
+
+      // Значения trash_type, которые не считаем реальным типом мусора
+      const INVALID_TRASH_TYPES = new Set([
+        "Неизвестно", "Ошибка", "Сортированные отходы",
+        "Сортируемые бытовые отходы", "Анализ недоступен"
+      ]);
+
+      let problemsCache = {};
+
+      async function loadProblems() {
+        try {
+          const response = await fetch(`${API_URL}/problems`);
+          if (!response.ok) return;
+          const problems = await response.json();
+          let totalScore = 0, scoredCount = 0, trashTypes = {};
+
+          problems.forEach((prob) => {
+            problemsCache[prob.id] = prob; // кэшируем для модала
+            // ── Статистика считается для ВСЕХ записей (независимо от координат) ──
+            const score = Number(prob.pollution_score);
+            if (score > 0) {
+              totalScore += score;
+              scoredCount++;
+            }
+            const tt = (prob.trash_type || "").trim();
+            if (tt && !INVALID_TRASH_TYPES.has(tt)) {
+              trashTypes[tt] = (trashTypes[tt] || 0) + 1;
+            }
+
+            // ── Маркер на карте ──
+            const parts = prob.coordinates.split(",").map(c => parseFloat(c.trim()));
+            const hasNumericCoords = parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1]);
+
+            const addMarker = (lat, lng) => {
+              const marker = L.marker([lat, lng]).addTo(map);
+              // Маленький попап — подсказка, клик открывает большое окно
+              marker.bindPopup(`
+                <div style="font-family:'Inter',sans-serif;min-width:160px;text-align:center;">
+                  <strong>Жалоба #${prob.id}</strong><br>
+                  <span style="font-size:12px;color:#6b7280;">${escHtml((prob.description || "").substring(0, 60))}${(prob.description||"").length>60?"…":""}</span><br>
+                  <button onclick="openProblemDetail(${prob.id})"
+                    style="margin-top:8px;background:var(--primary,#10b981);color:white;border:none;
+                      padding:5px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;width:100%;">
+                    🔍 Подробнее
+                  </button>
+                </div>`);
+            };
+
+            if (hasNumericCoords) {
+              addMarker(parts[0], parts[1]);
+            } else if (prob.coordinates.trim()) {
+              // Текстовый адрес — геокодируем асинхронно
+              geocodeAddress(prob.coordinates).then(coords => {
+                if (coords) addMarker(coords.lat, coords.lng);
+              });
+            }
+          });
+
+          // Обновляем блок эко-статуса
+          document.getElementById("stat-count").textContent = problems.length;
+          document.getElementById("stat-index").textContent =
+            scoredCount > 0 ? `${(totalScore / scoredCount).toFixed(1)}/10` : "—";
+          const topTypes = Object.entries(trashTypes).sort((a, b) => b[1] - a[1]);
+          document.getElementById("stat-type").textContent =
+            topTypes.length > 0 ? topTypes[0][0] : "Нет данных";
+        } catch (e) {
+          console.error("loadProblems error:", e);
+        }
+      }
+
+      let currentProblemId = null;
+
+      function openProblemDetail(probId) {
+        const prob = problemsCache[probId];
+        if (!prob) return;
+        currentProblemId = probId;
+
+        // Закрываем Leaflet-попап
+        map.closePopup();
+
+        const score = Number(prob.pollution_score);
+        const tt = (prob.trash_type || "").trim();
+
+        document.getElementById("pd-title").textContent = `Жалоба #${prob.id}`;
+        document.getElementById("pd-desc").textContent = prob.description || "—";
+
+        // Фото
+        const photoWrap = document.getElementById("pd-photo-wrap");
+        if (prob.photo_url) {
+          document.getElementById("pd-photo").src = prob.photo_url;
+          photoWrap.style.display = "block";
+        } else {
+          photoWrap.style.display = "none";
+        }
+
+        // Оценка загрязнения
+        const scoreEl = document.getElementById("pd-score");
+        if (score > 0) {
+          const color = score >= 7 ? "#ef4444" : score >= 4 ? "#f59e0b" : "#10b981";
+          scoreEl.innerHTML = `<span style="font-weight:600;color:${color};">🔴 Загрязнение: ${score}/10</span>`;
+          scoreEl.style.display = "block";
+        } else {
+          scoreEl.style.display = "none";
+        }
+
+        // Тип мусора
+        const typeEl = document.getElementById("pd-type");
+        if (tt && !INVALID_TRASH_TYPES.has(tt)) {
+          typeEl.innerHTML = `🗑 Тип: <strong>${escHtml(tt)}</strong>`;
+          typeEl.style.display = "block";
+        } else {
+          typeEl.style.display = "none";
+        }
+
+        // Адрес/координаты
+        const addrEl = document.getElementById("pd-addr");
+        addrEl.innerHTML = `📍 ${escHtml(prob.coordinates)}`;
+
+        // Совет ИИ
+        const adviceWrap = document.getElementById("pd-advice-wrap");
+        if (prob.ai_advice && prob.ai_advice !== "Анализ недоступен" && prob.ai_advice !== "Не удалось подключиться к ИИ") {
+          document.getElementById("pd-advice").textContent = prob.ai_advice;
+          adviceWrap.style.display = "block";
+        } else {
+          adviceWrap.style.display = "none";
+        }
+
+        // Кнопка закрытия — только для нужных ролей
+        const canResolve = cachedUserRole && !["basic user", "unverifed volunteer"].includes(cachedUserRole);
+        const resolveWrap = document.getElementById("pd-resolve-wrap");
+        resolveWrap.style.display = canResolve ? "block" : "none";
+
+        document.getElementById("problem-detail-modal").style.display = "flex";
+      }
+
+      function closeProblemDetail() {
+        document.getElementById("problem-detail-modal").style.display = "none";
+        currentProblemId = null;
+      }
+
+      async function resolveProblemFromDetail() {
+        if (!currentProblemId) return;
+        await resolveProblem(currentProblemId);
+        closeProblemDetail();
+      }
+
+      async function resolveProblem(problemId) {
+        const token = localStorage.getItem("token");
+        if (!token) { showToast("Войдите в аккаунт.", "error"); return; }
+        if (!confirm("Отметить проблему как решённую? Маркер исчезнет с карты.")) return;
+        try {
+          const res = await fetch(`${API_URL}/problems/${problemId}/status`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ status: "resolved" }),
+          });
+          if (res.ok) {
+            showToast("Проблема закрыта! ✅", "success");
+            // Убираем все маркеры и перезагружаем карту
+            map.eachLayer(layer => { if (layer instanceof L.Marker) map.removeLayer(layer); });
+            loadProblems();
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showToast(`Ошибка: ${err.detail || "Не удалось обновить"}`, "error");
+          }
+        } catch (e) {
+          showToast("Ошибка сети.", "error");
+        }
+      }
+
+      function openProblemModal() {
+        const token = localStorage.getItem("token");
+        if (!token) {
+          toggleSidebar();
+          return;
+        }
+        fetch(`${API_URL}/users/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }).then((res) => {
+          if (res.status === 401) {
+            logout();
+            toggleSidebar();
+            showToast("Сессия истекла, войдите снова.", "error");
+            return;
+          }
+          currentCoords = null;
+          document.getElementById("problem-location").value = "";
+          document.getElementById("geo-status").textContent = "";
+          document.getElementById("problem-modal").style.display = "flex";
+        }).catch(() => {
+          document.getElementById("problem-modal").style.display = "flex";
+        });
+      }
+
+      function getGeoLocation() {
+        const btn = document.getElementById("geo-btn");
+        const status = document.getElementById("geo-status");
+        btn.textContent = "⌛";
+        status.textContent = "Определяем...";
+        if (!navigator.geolocation) {
+          status.textContent = "Геолокация не поддерживается браузером.";
+          btn.textContent = "📍";
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude.toFixed(6);
+            const lng = pos.coords.longitude.toFixed(6);
+            currentCoords = `${lat}, ${lng}`;
+            document.getElementById("problem-location").value = currentCoords;
+            status.textContent = "✅ Геолокация определена";
+            status.style.color = "var(--primary)";
+            btn.textContent = "📍";
+          },
+          () => {
+            status.textContent = "Не удалось определить. Введите адрес вручную.";
+            status.style.color = "var(--danger)";
+            btn.textContent = "📍";
+          }
+        );
+      }
+      function closeProblemModal() {
+        document.getElementById("problem-modal").style.display = "none";
+        document.getElementById("problem-upload-form").reset();
+        document.getElementById("ai-result").style.display = "none";
+        document.getElementById("problem-location").value = "";
+        document.getElementById("geo-status").textContent = "";
+        const btn = document.getElementById("problem-submit-btn");
+        btn.textContent = "Отправить на карту";
+        btn.style.backgroundColor = "";
+        requiresSubbotnik = false;
+        currentCoords = null;
+      }
+
+      async function runAIAnalysis() {
+        const fileInput = document.getElementById("problem-file");
+        if (!fileInput.files.length) {
+          showToast("Выберите фото!", "error");
+          return;
+        }
+        const btn = document.getElementById("ai-analyze-btn");
+        btn.textContent = "⌛ Нейросеть думает...";
+        btn.disabled = true;
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+        try {
+          const response = await fetch(`${API_URL}/ai/analyze-trash`, {
+            method: "POST",
+            body: formData,
+          });
+          if (response.ok) {
+            const aiData = await response.json();
+            document.getElementById("ai-trash-type").textContent =
+              `Тип: ${aiData.trash_type}`;
+            document.getElementById("ai-score").textContent =
+              `Загрязнение: ${aiData.pollution_score}/10`;
+            document.getElementById("ai-advice").innerHTML =
+              `<strong>Совет:</strong> ${aiData.ai_advice}`;
+            document.getElementById("ai-result").style.display = "flex";
+            const submitBtn = document.getElementById("problem-submit-btn");
+            if (aiData.people_needed > 2) {
+              requiresSubbotnik = true;
+              submitBtn.textContent = `Создать жалобу и объявить Субботник (${aiData.people_needed} чел.)`;
+              submitBtn.style.backgroundColor = "var(--secondary)";
+            }
+          } else {
+            showToast("Ошибка ИИ-анализа.", "error");
+          }
+        } catch (err) {
+          showToast("Ошибка сети.", "error");
+        } finally {
+          btn.textContent = "🤖 Проверить через ИИ";
+          btn.disabled = false;
+        }
+      }
+
+      // Конвертация файла в base64
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      document
+        .getElementById("problem-upload-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const token = localStorage.getItem("token");
+          const btn = document.getElementById("problem-submit-btn");
+          const fileInput = document.getElementById("problem-file");
+
+          if (!fileInput.files.length) {
+            showToast("Выберите фото!", "error");
+            return;
+          }
+
+          btn.disabled = true;
+          btn.textContent = "Отправка...";
+
+          try {
+            // Сначала отправляем фото на ИИ-анализ
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+            let aiData = null;
+            try {
+              const aiRes = await fetch(`${API_URL}/ai/analyze-trash`, {
+                method: "POST",
+                body: formData,
+              });
+              if (aiRes.ok) aiData = await aiRes.json();
+            } catch (e) {
+              console.warn("ИИ недоступен, продолжаем без анализа");
+            }
+
+            // Конвертируем фото в base64 для хранения
+            const base64photo = await fileToBase64(fileInput.files[0]);
+
+            // Берём координаты: геолокация или ручной ввод
+            const manualLocation = document.getElementById("problem-location").value.trim();
+            if (!manualLocation && !currentCoords) {
+              showToast("Укажите местоположение или нажмите 📍", "error");
+              btn.disabled = false;
+              btn.textContent = "Отправить на карту";
+              return;
+            }
+
+            let coords = currentCoords || manualLocation;
+
+            // Если это не числовые координаты — пробуем геокодировать
+            const coordParts = coords.split(",").map(c => parseFloat(c.trim()));
+            const isNumeric = coordParts.length >= 2 && !isNaN(coordParts[0]) && !isNaN(coordParts[1]);
+            if (!isNumeric) {
+              const statusEl = document.getElementById("geo-status");
+              statusEl.textContent = "🔍 Ищем адрес на карте...";
+              statusEl.style.color = "var(--secondary)";
+              const geocoded = await geocodeAddress(coords);
+              if (geocoded) {
+                coords = `${geocoded.lat.toFixed(6)}, ${geocoded.lng.toFixed(6)}`;
+                statusEl.textContent = "✅ Адрес найден";
+                statusEl.style.color = "var(--primary)";
+              } else {
+                statusEl.textContent = "⚠️ Адрес не найден, сохраняем как текст";
+                statusEl.style.color = "orange";
+              }
+            }
+
+            const response = await fetch(`${API_URL}/problems`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                coordinates: coords,
+                description: document.getElementById("problem-desc").value,
+                photo_url: base64photo,
+                pollution_score: aiData?.pollution_score ?? null,
+                trash_type: aiData?.trash_type ?? null,
+                ai_advice: aiData?.ai_advice ?? null,
+              }),
+            });
+            if (response.ok) {
+              showToast("Жалоба зафиксирована!", "success");
+              closeProblemModal();
+              loadProblems();
+            } else {
+              const err = await response.json();
+              showToast(`Ошибка: ${err.detail}`, "error");
+            }
+          } catch (err) {
+            showToast("Ошибка сети.", "error");
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Отправить на карту";
+          }
+        });
+
+      // ─── АВТОРИЗАЦИЯ ───────────────────────────────────
+      async function checkAuthStatus() {
+        const token = localStorage.getItem("token");
+        if (!token) {
+          switchAuth("login");
+          cachedUserRole = null;
+          return;
+        }
+        try {
+          const response = await fetch(`${API_URL}/users/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (response.ok) {
+            const user = await response.json();
+            cachedUserRole = user.role;
+            document.getElementById("login-section").style.display = "none";
+            document.getElementById("register-section").style.display = "none";
+            document.getElementById("profile-section").style.display = "block";
+            document.getElementById("profile-id").textContent = user.id;
+            document.getElementById("profile-name").textContent = user.NS;
+            document.getElementById("profile-role").textContent = user.role;
+            document.getElementById("profile-email").textContent = user.Email;
+            document.getElementById("profile-phone").textContent = user.Phone;
+            document.getElementById("profile-bio").value = user.BIO || "";
+            document.getElementById("profile-avatar-letter").textContent =
+              user.NS.charAt(0).toUpperCase();
+            if (user.role === "admin" || user.role === "company manager")
+              document.getElementById("admin-panel-btn").style.display =
+                "block";
+            // Показываем кнопку создания задачи только нужным ролям
+            const canCreateTask = ["trusted volunteer", "company manager", "admin"].includes(user.role);
+            document.getElementById("create-task-btn").style.display = canCreateTask ? "block" : "none";
+            loadMyEWaste(token);
+          } else {
+            logout();
+          }
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      document
+        .getElementById("login-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById("login-btn");
+          btn.textContent = "Вход...";
+          btn.disabled = true;
+          const formData = new URLSearchParams();
+          formData.append(
+            "username",
+            document.getElementById("login-email").value,
+          );
+          formData.append(
+            "password",
+            document.getElementById("login-password").value,
+          );
+          try {
+            const response = await fetch(`${API_URL}/auth/login`, {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: formData,
+            });
+            if (response.ok) {
+              const data = await response.json();
+              localStorage.setItem("token", data.access_token);
+              checkAuthStatus();
+              showToast("Добро пожаловать!", "success");
+            } else {
+              showToast("Неверный логин или пароль", "error");
+            }
+          } catch (e) {
+            showToast("Ошибка сервера.", "error");
+          } finally {
+            btn.textContent = "Войти";
+            btn.disabled = false;
+          }
+        });
+
+      document
+        .getElementById("register-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById("register-btn");
+          btn.textContent = "Создание...";
+          btn.disabled = true;
+          try {
+            const response = await fetch(`${API_URL}/users/register`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                NS: document.getElementById("reg-ns").value,
+                Phone: document.getElementById("reg-phone").value,
+                Email: document.getElementById("reg-email").value,
+                password: document.getElementById("reg-password").value,
+              }),
+            });
+            if (response.ok) {
+              showToast("Аккаунт создан! Войдите.", "success");
+              switchAuth("login");
+            } else {
+              const err = await response.json();
+              showToast(`Ошибка: ${err.detail}`, "error");
+            }
+          } catch (e) {
+            showToast("Ошибка сервера.", "error");
+          } finally {
+            btn.textContent = "Создать аккаунт";
+            btn.disabled = false;
+          }
+        });
+
+      function logout() {
+        localStorage.removeItem("token");
+        cachedUserRole = null;
+        switchAuth("login");
+        document.getElementById("admin-panel-btn").style.display = "none";
+        document.getElementById("create-task-btn").style.display = "none";
+      }
+
+      async function saveBio() {
+        const token = localStorage.getItem("token");
+        const btn = document.getElementById("save-bio-btn");
+        btn.textContent = "Сохранение...";
+        btn.disabled = true;
+        try {
+          const response = await fetch(`${API_URL}/users/me`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              BIO: document.getElementById("profile-bio").value,
+            }),
+          });
+          if (response.ok) {
+            showToast("Сохранено!", "success");
+          } else {
+            showToast("Ошибка сохранения.", "error");
+          }
+        } catch (e) {
+          showToast("Ошибка сети.", "error");
+        } finally {
+          setTimeout(() => {
+            btn.textContent = "Сохранить";
+            btn.disabled = false;
+          }, 1500);
+        }
+      }
+
+      // ─── E-WASTE ───────────────────────────────────────
+      async function loadEwaste() {
+        const token = localStorage.getItem("token");
+        const list = document.getElementById("ewaste-list");
+        list.innerHTML = "<p style='color:var(--text-muted)'>Загрузка...</p>";
+
+        if (!token) {
+          list.innerHTML =
+            "<p style='color:var(--text-muted)'>Войдите, чтобы видеть заявки.</p>";
+          return;
+        }
+
+        try {
+          // Один запрос — роль уже закэширована или берём из /me
+          if (!cachedUserRole) {
+            const meRes = await fetch(`${API_URL}/users/me`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (meRes.ok) cachedUserRole = (await meRes.json()).role;
+          }
+
+          const res = await fetch(`${API_URL}/ewaste`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          if (res.status === 401) {
+            logout();
+            list.innerHTML =
+              "<p style='color:var(--text-muted)'>Сессия истекла. Войдите снова.</p>";
+            return;
+          }
+          if (!res.ok) {
+            list.innerHTML =
+              "<p style='color:var(--text-muted)'>Ошибка загрузки заявок.</p>";
+            return;
+          }
+
+          const items = await res.json();
+          list.innerHTML = "";
+
+          if (!items.length) {
+            list.innerHTML =
+              "<p style='color:var(--text-muted)'>Заявок пока нет.</p>";
+            return;
+          }
+
+          const canChangeStatus = [
+            "admin",
+            "company manager",
+            "trusted volunteer",
+            "verifed volunteer",
+          ].includes(cachedUserRole);
+
+          const statusMap = {
+            pending: { bg: "#fef3c7", color: "#92400e", label: "Ожидает" },
+            "in progress": {
+              bg: "#dbeafe",
+              color: "#1e40af",
+              label: "В работе",
+            },
+            resolved: { bg: "#d1fae5", color: "#065f46", label: "Выполнено" },
+          };
+
+          items.forEach((item) => {
+            const s = statusMap[item.status] || statusMap["pending"];
+            const statusButtons = canChangeStatus
+              ? `
+              <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+                ${item.status !== "in progress" ? `<button onclick="changeEwasteStatus(${item.id}, 'in progress')" class="btn btn-secondary" style="padding:5px 10px;font-size:12px;">В работу</button>` : ""}
+                ${item.status !== "resolved" ? `<button onclick="changeEwasteStatus(${item.id}, 'resolved')"    class="btn"           style="padding:5px 10px;font-size:12px;">Выполнено</button>` : ""}
+              </div>`
+              : "";
+
+            const card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+                <h3 style="font-size:16px;">📦 ${item.device_type}</h3>
+                <span class="status-badge" style="background:${s.bg};color:${s.color}">${s.label}</span>
+              </div>
+              <p style="margin-bottom:4px;">📍 ${item.address}</p>
+              <p style="margin-bottom:4px;">🔧 ${item.condition === "recycle" ? "Утилизация" : "На запчасти"}</p>
+              <p style="font-size:12px;color:var(--text-muted)">Заявка #${item.id}</p>
+              ${statusButtons}`;
+            list.appendChild(card);
+          });
+        } catch (e) {
+          list.innerHTML =
+            "<p style='color:var(--text-muted)'>Ошибка загрузки.</p>";
+          console.error(e);
+        }
+      }
+
+      async function changeEwasteStatus(ewasteId, newStatus) {
+        const token = localStorage.getItem("token");
+        if (!token) {
+          showToast("Войдите в аккаунт.", "error");
+          return;
+        }
+        try {
+          const res = await fetch(`${API_URL}/ewaste/${ewasteId}/status`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ status: newStatus }),
+          });
+          if (res.ok) {
+            showToast("Статус обновлён!", "success");
+            loadEwaste();
+            // Обновляем список в профиле если открыт
+            const profileVisible =
+              document.getElementById("profile-section").style.display ===
+              "block";
+            if (profileVisible) loadMyEWaste(token);
+          } else {
+            const err = await res.json();
+            showToast(`Ошибка: ${err.detail}`, "error");
+          }
+        } catch (e) {
+          showToast("Ошибка сети.", "error");
+        }
+      }
+
+      function openEwasteModal() {
+        if (!localStorage.getItem("token")) {
+          toggleSidebar();
+          showToast("Войдите в аккаунт.", "error");
+          return;
+        }
+        document.getElementById("ewaste-modal").style.display = "flex";
+      }
+      function closeEwasteModal() {
+        document.getElementById("ewaste-modal").style.display = "none";
+        document.getElementById("ewaste-form").reset();
+      }
+
+      document
+        .getElementById("ewaste-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const token = localStorage.getItem("token");
+          const btn = document.getElementById("ewaste-submit-btn");
+          btn.textContent = "Отправка...";
+          btn.disabled = true;
+          try {
+            const res = await fetch(`${API_URL}/ewaste`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                device_type: document.getElementById("ewaste-device").value,
+                condition: document.getElementById("ewaste-condition").value,
+                address: document.getElementById("ewaste-address").value,
+              }),
+            });
+            if (res.ok) {
+              showToast("Заявка отправлена!", "success");
+              closeEwasteModal();
+              loadEwaste();
+              // Обновляем список в профиле
+              if (token) loadMyEWaste(token);
+            } else {
+              const err = await res.json();
+              showToast(`Ошибка: ${err.detail}`, "error");
+            }
+          } catch (e) {
+            showToast("Ошибка сети.", "error");
+          } finally {
+            btn.textContent = "Отправить заявку";
+            btn.disabled = false;
+          }
+        });
+
+      async function loadMyEWaste(token) {
+        const box = document.getElementById("my-ewaste-requests");
+        try {
+          const res = await fetch(`${API_URL}/ewaste/my`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!res.ok) {
+            box.textContent = "Не удалось загрузить.";
+            return;
+          }
+          const list = await res.json();
+          if (!list.length) {
+            box.textContent = "У вас пока нет заявок.";
+            return;
+          }
+          const statusLabel = {
+            pending: "Ожидает",
+            "in progress": "В работе",
+            resolved: "Выполнено",
+          };
+          box.innerHTML = "";
+          list.forEach((item) => {
+            const div = document.createElement("div");
+            div.style.cssText =
+              "padding:6px 0;border-bottom:1px solid #e5e7eb;font-size:13px;";
+            div.textContent = `• ${item.device_type} (${item.address}) — ${statusLabel[item.status] || item.status}`;
+            box.appendChild(div);
+          });
+        } catch (e) {
+          box.textContent = "Ошибка загрузки.";
+        }
+      }
+
+      // ─── ЗАДАЧИ ────────────────────────────────────────
+
+      let currentTaskId = null;
+      let tasksCache = [];
+      let taskTeamId = null; // ID авто-команды задачи
+
+      function escHtml(str) {
+        if (str == null) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatDate(str) {
+        if (!str) return "—";
+        try {
+          return new Date(str).toLocaleDateString("ru-RU", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          });
+        } catch {
+          return str;
+        }
+      }
+
+      // ── Загрузка списка задач ──────────────────────────
+      async function loadTasks() {
+        const list = document.getElementById("tasks-list");
+        list.innerHTML = "<p style='color:var(--text-muted)'>Загрузка...</p>";
+        try {
+          const token = localStorage.getItem("token");
+          const headers = token ? { Authorization: `Bearer ${token}` } : {};
+          const res = await fetch(`${API_URL}/tasks`, { headers });
+          if (!res.ok) {
+            list.innerHTML =
+              "<p style='color:var(--text-muted)'>Ошибка загрузки задач.</p>";
+            return;
+          }
+          const tasks = await res.json();
+          tasksCache = tasks;
+          list.innerHTML = "";
+          if (!tasks.length) {
+            list.innerHTML =
+              "<p style='color:var(--text-muted)'>Задач пока нет. Создайте первую!</p>";
+            return;
+          }
+          tasks.forEach((task) => {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.style.cursor = "pointer";
+            card.innerHTML = `
+              <span class="badge">Задача #${task.id}</span>
+              <h3 style="margin-top:12px;margin-bottom:8px">${escHtml(task.title)}</h3>
+              <p style="margin-bottom:14px">${escHtml((task.description || "").substring(0, 120))}${(task.description || "").length > 120 ? "…" : ""}</p>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <span style="font-size:13px;color:var(--text-muted)">📅 ${escHtml(formatDate(task.date))}</span>
+                  <span style="font-size:13px;color:var(--text-muted)">👥 Нужно: <strong style="color:var(--text-main)">${task.people_needed} чел.</strong></span>
+                </div>
+                <button class="btn" style="padding:8px 16px;font-size:13px"
+                  onclick="event.stopPropagation();openTaskDetail(${task.id})">Подробнее →</button>
+              </div>`;
+            card.addEventListener("click", () => openTaskDetail(task.id));
+            list.appendChild(card);
+          });
+        } catch (e) {
+          document.getElementById("tasks-list").innerHTML =
+            "<p style='color:var(--text-muted)'>Ошибка сети.</p>";
+        }
+      }
+
+      // ── Открыть детали задачи ──────────────────────────
+      async function openTaskDetail(taskId) {
+        currentTaskId = taskId;
+        taskTeamId = null;
+        document.getElementById("task-detail-modal").style.display = "flex";
+        document.getElementById("detail-title").textContent = "Загрузка…";
+        document.getElementById("detail-desc").textContent = "";
+        document.getElementById("detail-date").textContent = "";
+        document.getElementById("detail-people").textContent = "";
+        document.getElementById("detail-members-list").innerHTML =
+          "<p style='color:var(--text-muted);font-size:14px'>Загрузка…</p>";
+        document.getElementById("detail-join-btn").style.display = "none";
+        document.getElementById("detail-auth-hint").style.display = "none";
+
+        const task = tasksCache.find((t) => t.id === taskId);
+        if (!task) {
+          showToast("Задача не найдена.", "error");
+          closeTaskDetail();
+          return;
+        }
+
+        document.getElementById("detail-title").textContent = task.title;
+        document.getElementById("detail-desc").textContent = task.description;
+        document.getElementById("detail-date").textContent =
+          "📅 " + formatDate(task.date);
+        document.getElementById("detail-people").textContent =
+          "👥 Нужно: " + task.people_needed + " чел.";
+
+        const token = localStorage.getItem("token");
+        if (token) {
+          // Показываем кнопку только если роль позволяет вступать в команды
+          const allowedToJoin = cachedUserRole && cachedUserRole !== "basic user";
+          if (!cachedUserRole || allowedToJoin) {
+            document.getElementById("detail-join-btn").style.display = "block";
+          } else {
+            document.getElementById("detail-auth-hint").style.display = "block";
+            document.getElementById("detail-auth-hint").innerHTML = "Для участия нужна роль <strong>волонтёра</strong> или выше.";
+          }
+        } else {
+          document.getElementById("detail-auth-hint").style.display = "block";
+        }
+
+        await loadTaskParticipants(taskId, token);
+      }
+
+      // ── Загрузить участников (через команды задачи) ────
+      async function loadTaskParticipants(taskId, token) {
+        const box = document.getElementById("detail-members-list");
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+        try {
+          // 1. Получаем команды задачи
+          const teamsRes = await fetch(`${API_URL}/tasks/${taskId}/teams`, {
+            headers,
+          });
+          if (!teamsRes.ok) {
+            box.innerHTML =
+              "<p style='color:var(--text-muted);font-size:14px'>Участников пока нет.</p>";
+            return;
+          }
+          const teams = await teamsRes.json();
+          if (!teams.length) {
+            box.innerHTML =
+              "<p style='color:var(--text-muted);font-size:14px'>Участников пока нет. Будь первым!</p>";
+            return;
+          }
+
+          // Запоминаем ID первой команды для кнопки «Участвовать»
+          taskTeamId = teams[0].id;
+
+          // 2. Собираем всех участников всех команд
+          let allMembers = [];
+          for (const team of teams) {
+            const mRes = await fetch(
+              `${API_URL}/tasks/teams/${team.id}/members`,
+              { headers },
+            );
+            if (mRes.ok) {
+              const members = await mRes.json();
+              allMembers = allMembers.concat(members);
+            }
+          }
+
+          box.innerHTML = "";
+          if (!allMembers.length) {
+            box.innerHTML =
+              "<p style='color:var(--text-muted);font-size:14px'>Участников пока нет. Будь первым!</p>";
+            return;
+          }
+
+          // Убираем дубликаты по id и null-записи (удалённые пользователи)
+          const seen = new Set();
+          allMembers = allMembers.filter((m) => {
+            if (!m || !m.id) return false; // фильтруем null/удалённых
+            if (seen.has(m.id)) return false;
+            seen.add(m.id);
+            return true;
+          });
+
+          const roleColors = {
+            admin: "#7c3aed",
+            "company manager": "#2563eb",
+            "trusted volunteer": "#059669",
+            "verifed volunteer": "#10b981",
+            "unverifed volunteer": "#f59e0b",
+            "basic user": "#6b7280",
+          };
+
+          allMembers.forEach((m) => {
+            const row = document.createElement("div");
+            row.style.cssText =
+              "display:flex;align-items:center;gap:12px;padding:10px 12px;background:#f9fafb;border-radius:10px;border:1px solid #f0f0f0;";
+            const letter = (m.NS || "?")[0].toUpperCase();
+            const roleColor = roleColors[m.role] || "#6b7280";
+            // Кнопка выхода: показываем если пользователь залогинен
+            const myToken = localStorage.getItem("token");
+            const leaveBtn = myToken && taskTeamId
+              ? `<button onclick="leaveTeam(${taskTeamId}, ${m.id})"
+                  style="flex-shrink:0;background:#fee2e2;border:none;color:#dc2626;
+                    font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px;cursor:pointer;"
+                  title="Удалить / Выйти">✕</button>`
+              : "";
+            row.innerHTML = `
+              <div style="width:40px;height:40px;background:var(--primary);color:white;border-radius:50%;
+                display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0">
+                ${escHtml(letter)}
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:600;font-size:14px;color:var(--text-main)">${escHtml(m.NS || "Участник")}</div>
+                <span style="font-size:11px;font-weight:600;color:${roleColor};background:${roleColor}18;
+                  padding:2px 8px;border-radius:20px;display:inline-block;margin-top:2px;">
+                  ${escHtml(m.role || "basic user")}
+                </span>
+                ${m.BIO ? `<div style="font-size:12px;color:var(--text-muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(m.BIO)}</div>` : ""}
+              </div>
+              ${leaveBtn}`;
+            box.appendChild(row);
+          });
+        } catch (e) {
+          box.innerHTML =
+            "<p style='color:var(--text-muted);font-size:14px'>Не удалось загрузить участников.</p>";
+        }
+      }
+
+      // ── Участвовать в задаче ───────────────────────────
+      async function participateInTask() {
+        const token = localStorage.getItem("token");
+        if (!token) {
+          toggleSidebar();
+          return;
+        }
+        const btn = document.getElementById("detail-join-btn");
+        btn.textContent = "Записываемся…";
+        btn.disabled = true;
+
+        try {
+          // Если команды ещё нет — создаём автоматически
+          if (!taskTeamId) {
+            const task = tasksCache.find((t) => t.id === currentTaskId);
+            const createRes = await fetch(
+              `${API_URL}/tasks/${currentTaskId}/teams`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  name: null,
+                  max_members: task ? task.people_needed : 100,
+                  project_id: currentTaskId,
+                }),
+              },
+            );
+            if (!createRes.ok) {
+              const err = await createRes.json().catch(() => ({}));
+              showToast(
+                `Ошибка: ${err.detail || "Не удалось создать команду"}`,
+                "error",
+              );
+              return;
+            }
+            const newTeam = await createRes.json();
+            taskTeamId = newTeam.id;
+          }
+
+          // Вступаем в команду
+          const joinRes = await fetch(
+            `${API_URL}/tasks/teams/${taskTeamId}/join`,
+            {
+              method: "POST",
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+          const data = await joinRes.json().catch(() => ({}));
+
+          if (joinRes.ok) {
+            showToast(data.message || "Вы записаны на задачу! 🎉", "success");
+            btn.textContent = "✅ Вы участвуете";
+            btn.style.background = "#059669";
+            await loadTaskParticipants(currentTaskId, token);
+          } else {
+            showToast(`${data.detail || "Ошибка записи"}`, "error");
+          }
+        } catch (e) {
+          showToast("Ошибка сети.", "error");
+        } finally {
+          if (btn.textContent === "Записываемся…") {
+            btn.textContent = "✋ Участвовать";
+            btn.disabled = false;
+          }
+        }
+      }
+
+      function closeTaskDetail() {
+        document.getElementById("task-detail-modal").style.display = "none";
+        currentTaskId = null;
+        taskTeamId = null;
+      }
+
+      // ── Создать задачу ─────────────────────────────────
+      function openTaskModal() {
+        const token = localStorage.getItem("token");
+        if (!token) {
+          toggleSidebar();
+          showToast("Войдите в аккаунт.", "error");
+          return;
+        }
+        document.getElementById("task-create-modal").style.display = "flex";
+      }
+      function closeTaskModal() {
+        document.getElementById("task-create-modal").style.display = "none";
+        document.getElementById("task-create-form").reset();
+      }
+
+      document
+        .getElementById("task-create-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const token = localStorage.getItem("token");
+          const btn = document.getElementById("task-submit-btn");
+          btn.textContent = "Создание…";
+          btn.disabled = true;
+          try {
+            const res = await fetch(`${API_URL}/tasks`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                title: document.getElementById("task-title").value,
+                description: document.getElementById("task-desc").value,
+                date: document.getElementById("task-date").value,
+                people_needed: parseInt(
+                  document.getElementById("task-people").value,
+                ),
+              }),
+            });
+            if (res.ok) {
+              showToast("Задача создана!", "success");
+              closeTaskModal();
+              loadTasks();
+            } else {
+              const err = await res.json().catch(() => ({}));
+              showToast(
+                `Ошибка: ${err.detail || "Не удалось создать"}`,
+                "error",
+              );
+            }
+          } catch (e) {
+            showToast("Ошибка сети.", "error");
+          } finally {
+            btn.textContent = "Создать задачу";
+            btn.disabled = false;
+          }
+        });
+
+      // ─── СВЯЗЬ С МОДЕРАТОРОМ ───────────────────────────
+      async function sendModerationRequest() {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+        const message = document.getElementById("mod-message").value.trim();
+        if (!message) {
+          showToast("Напишите сообщение.", "error");
+          return;
+        }
+        const btn = document.getElementById("mod-send-btn");
+        btn.textContent = "Отправка...";
+        btn.disabled = true;
+        try {
+          const res = await fetch(`${API_URL}/moderation/request`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              topic: document.getElementById("mod-topic").value,
+              message,
+            }),
+          });
+          if (res.ok) {
+            showToast("Сообщение отправлено модераторам!", "success");
+            document.getElementById("mod-message").value = "";
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showToast(`Ошибка: ${err.detail || "Не удалось отправить"}`, "error");
+          }
+        } catch (e) {
+          showToast("Ошибка сети.", "error");
+        } finally {
+          btn.textContent = "Отправить";
+          btn.disabled = false;
+        }
+      }
+
+      // ─── МОДЕРАТОРЫ ────────────────────────────────────
+      async function loadModerators() {
+        const list = document.getElementById("moderators-list");
+        list.innerHTML = "<p style='color:var(--text-muted)'>Загрузка...</p>";
+        try {
+          const res = await fetch(`${API_URL}/users/staff/moderators`);
+          if (!res.ok) {
+            list.innerHTML = "<p style='color:var(--text-muted)'>Ошибка загрузки.</p>";
+            return;
+          }
+          const moderators = await res.json();
+          list.innerHTML = "";
+          if (!moderators.length) {
+            list.innerHTML = "<p style='color:var(--text-muted)'>Модераторов пока нет.</p>";
+            return;
+          }
+          const roleColors = {
+            admin: "#7c3aed",
+            "company manager": "#2563eb",
+            "trusted volunteer": "#059669",
+          };
+          moderators.forEach((mod) => {
+            const card = document.createElement("div");
+            card.className = "card";
+            const roleColor = roleColors[mod.role] || "#6b7280";
+            const letter = (mod.NS || "?")[0].toUpperCase();
+            card.innerHTML = `
+              <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+                <div style="width:52px;height:52px;background:var(--primary);color:white;border-radius:50%;
+                  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;flex-shrink:0">
+                  ${escHtml(letter)}
+                </div>
+                <div>
+                  <h3 style="font-size:17px;margin-bottom:4px">${escHtml(mod.NS)}</h3>
+                  <span style="font-size:12px;font-weight:600;color:${roleColor};background:${roleColor}18;
+                    padding:2px 10px;border-radius:20px;display:inline-block;">${escHtml(mod.role)}</span>
+                </div>
+              </div>
+              <p style="font-size:14px;color:var(--text-muted);line-height:1.5">${escHtml(mod.BIO || "Нет информации о себе")}</p>`;
+            list.appendChild(card);
+          });
+        } catch (e) {
+          list.innerHTML = "<p style='color:var(--text-muted)'>Ошибка сети.</p>";
+          console.error(e);
+        }
+      }
+
+      // ─── ВЫХОД / УДАЛЕНИЕ ИЗ КОМАНДЫ ──────────────────
+      async function leaveTeam(teamId, userId) {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+        if (!confirm("Вы уверены? Пользователь будет удалён из команды.")) return;
+        try {
+          const res = await fetch(`${API_URL}/tasks/teams/${teamId}/members/${userId}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            showToast("Успешно удалено из команды!", "success");
+            await loadTaskParticipants(currentTaskId, token);
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showToast(`Ошибка: ${err.detail || "Не удалось выполнить действие"}`, "error");
+          }
+        } catch (e) {
+          showToast("Ошибка сети.", "error");
+        }
+      }
+
+      // ─── АДМИН-ПАНЕЛЬ ──────────────────────────────────
+      let adminUsersCache = [];
+
+      const ROLE_OPTIONS = [
+        "basic user", "unverifed volunteer", "verifed volunteer",
+        "trusted volunteer", "company manager", "admin"
+      ];
+
+      function openAdminPanel() {
+        document.getElementById("admin-panel-modal").style.display = "flex";
+        loadAdminUsers();
+      }
+      function closeAdminPanel() {
+        document.getElementById("admin-panel-modal").style.display = "none";
+      }
+
+      function switchAdminTab(tabId, btn) {
+        document.querySelectorAll(".admin-tab-btn").forEach(b => {
+          b.style.background = "transparent"; b.style.color = "#6b7280"; b.style.boxShadow = "none";
+        });
+        btn.style.background = "white"; btn.style.color = "#1f2937"; btn.style.boxShadow = "0 1px 2px rgba(0,0,0,.07)";
+        ["users-tab-admin", "mod-tab-admin"].forEach(id => {
+          document.getElementById(id).style.display = id === tabId ? "block" : "none";
+        });
+        if (tabId === "mod-tab-admin") loadAdminModRequests();
+      }
+
+      async function loadAdminUsers() {
+        const token = localStorage.getItem("token");
+        const box = document.getElementById("admin-users-list");
+        box.innerHTML = "<p style='color:var(--text-muted);'>Загрузка...</p>";
+        try {
+          const res = await fetch(`${API_URL}/users/all`, { headers: { Authorization: `Bearer ${token}` } });
+          if (!res.ok) { box.innerHTML = "<p style='color:var(--danger);'>Ошибка загрузки.</p>"; return; }
+          adminUsersCache = await res.json();
+          renderAdminUsers(adminUsersCache);
+        } catch (e) {
+          box.innerHTML = "<p style='color:var(--danger);'>Ошибка сети.</p>";
+        }
+      }
+
+      function filterAdminUsers() {
+        const q = document.getElementById("admin-search").value.toLowerCase();
+        renderAdminUsers(adminUsersCache.filter(u =>
+          (u.NS || "").toLowerCase().includes(q) || (u.Email || "").toLowerCase().includes(q)
+        ));
+      }
+
+      function renderAdminUsers(users) {
+        const box = document.getElementById("admin-users-list");
+        box.innerHTML = "";
+        if (!users.length) { box.innerHTML = "<p style='color:var(--text-muted);'>Нет пользователей.</p>"; return; }
+        users.forEach(u => {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;align-items:center;gap:12px;padding:12px;background:#f9fafb;border-radius:10px;border:1px solid #e5e7eb;";
+          const letter = (u.NS || "?")[0].toUpperCase();
+          const opts = ROLE_OPTIONS.map(r => `<option value="${r}" ${u.role === r ? "selected" : ""}>${r}</option>`).join("");
+          row.innerHTML = `
+            <div style="width:38px;height:38px;background:var(--primary);color:white;border-radius:50%;
+              display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0">
+              ${escHtml(letter)}
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:600;font-size:14px;">${escHtml(u.NS)}</div>
+              <div style="font-size:12px;color:var(--text-muted);">#${u.id} · ${escHtml(u.Email)}</div>
+            </div>
+            <select onchange="changeUserRole(${u.id}, this.value, this)"
+              style="padding:6px 8px;border:1px solid #d1d5db;border-radius:7px;font-size:12px;background:white;cursor:pointer;">
+              ${opts}
+            </select>`;
+          box.appendChild(row);
+        });
+      }
+
+      async function changeUserRole(userId, newRole, selectEl) {
+        const token = localStorage.getItem("token");
+        const prev = selectEl.dataset.prev || selectEl.value;
+        try {
+          const res = await fetch(`${API_URL}/users/${userId}/role`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ role: newRole }),
+          });
+          if (res.ok) {
+            showToast(`Роль обновлена → ${newRole}`, "success");
+            selectEl.dataset.prev = newRole;
+            // Обновляем кэш
+            const u = adminUsersCache.find(x => x.id === userId);
+            if (u) u.role = newRole;
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showToast(`Ошибка: ${err.detail || "Не удалось изменить роль"}`, "error");
+            selectEl.value = prev;
+          }
+        } catch (e) {
+          showToast("Ошибка сети.", "error");
+          selectEl.value = prev;
+        }
+      }
+
+      async function loadAdminModRequests() {
+        const token = localStorage.getItem("token");
+        const box = document.getElementById("admin-mod-list");
+        box.innerHTML = "<p style='color:var(--text-muted);'>Загрузка...</p>";
+        try {
+          const res = await fetch(`${API_URL}/moderation/requests`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!res.ok) { box.innerHTML = "<p style='color:var(--danger);'>Ошибка загрузки.</p>"; return; }
+          const reqs = await res.json();
+          box.innerHTML = "";
+          if (!reqs.length) { box.innerHTML = "<p style='color:var(--text-muted);'>Запросов нет.</p>"; return; }
+
+          const statusColors = { pending: "#f59e0b", approved: "#10b981", rejected: "#ef4444" };
+          const topicLabels = { rank_up: "Повышение роли", complaint: "Жалоба", other: "Другое" };
+
+          reqs.forEach(req => {
+            const color = statusColors[req.status] || "#6b7280";
+            const card = document.createElement("div");
+            card.style.cssText = "padding:14px;background:#f9fafb;border-radius:10px;border:1px solid #e5e7eb;";
+            card.innerHTML = `
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px;">
+                <div>
+                  <span style="font-weight:600;font-size:14px;">${escHtml(topicLabels[req.topic] || req.topic)}</span>
+                  <span style="font-size:12px;color:var(--text-muted);margin-left:8px;">от пользователя #${req.user_id}</span>
+                </div>
+                <span style="font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;background:${color}20;color:${color};flex-shrink:0;">${req.status}</span>
+              </div>
+              <p style="font-size:13px;color:#374151;margin-bottom:10px;line-height:1.5;">${escHtml(req.message)}</p>
+              ${req.admin_comment ? `<p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;font-style:italic;">Комментарий: ${escHtml(req.admin_comment)}</p>` : ""}
+              ${req.status === "pending" ? `
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <input id="comment-${req.id}" placeholder="Комментарий (необязательно)"
+                    style="flex:1;padding:7px 10px;border:1px solid #d1d5db;border-radius:7px;font-size:12px;outline:none;background:white;min-width:140px;"/>
+                  <button onclick="processModRequest(${req.id}, 'approved', 'comment-${req.id}')"
+                    class="btn" style="padding:6px 12px;font-size:12px;">✅ Принять</button>
+                  <button onclick="processModRequest(${req.id}, 'rejected', 'comment-${req.id}')"
+                    class="btn" style="padding:6px 12px;font-size:12px;background:var(--danger);">❌ Отклонить</button>
+                </div>` : ""}`;
+            box.appendChild(card);
+          });
+        } catch (e) {
+          box.innerHTML = "<p style='color:var(--danger);'>Ошибка сети.</p>";
+        }
+      }
+
+      async function processModRequest(reqId, status, commentInputId) {
+        const token = localStorage.getItem("token");
+        const comment = document.getElementById(commentInputId)?.value || "";
+        try {
+          const res = await fetch(`${API_URL}/moderation/requests/${reqId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ status, admin_comment: comment }),
+          });
+          if (res.ok) {
+            showToast(status === "approved" ? "Запрос принят!" : "Запрос отклонён.", status === "approved" ? "success" : "");
+            loadAdminModRequests();
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showToast(`Ошибка: ${err.detail || "Не удалось обработать"}`, "error");
+          }
+        } catch (e) {
+          showToast("Ошибка сети.", "error");
+        }
+      }
+
+      // Загружаем задачи если вкладка активна при старте
+      if (
+        document.getElementById("volunteers-tab").classList.contains("active")
+      )
+        loadTasks();
+
+      // Загружаем ewaste при старте, если вкладка уже активна (на случай F5 на ewaste-tab)
+      if (document.getElementById("ewaste-tab").classList.contains("active"))
+        loadEwaste();
+    </script>
+  </body>
+</html>
