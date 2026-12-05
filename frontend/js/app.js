@@ -772,49 +772,10 @@ window.EcoApp = (() => {
           created.is_hazardous ? "⚠️ Точка отправлена в спецреестр" : "✅ Заявка создана (reported)",
           "success"
         );
-        if (!currentUser) {
-          document.getElementById("guest-bind-modal").style.display = "flex";
-        }
       } catch (err) {
         showToast(err.message, "error");
       } finally {
         btn.disabled = false;
-      }
-    });
-
-    document.getElementById("quick-phone-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        await request("/auth/quick-phone", {
-          method: "POST",
-          body: JSON.stringify({
-            Phone: document.getElementById("quick-phone-input").value.trim(),
-            device_id: getDeviceId(),
-          }),
-        });
-        await checkAuthStatus();
-        showToast("⚡ Вход выполнен", "success");
-      } catch (err) {
-        showToast(err.message, "error");
-      }
-    });
-
-    document.getElementById("guest-bind-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        await request("/auth/quick-phone", {
-          method: "POST",
-          body: JSON.stringify({
-            Phone: document.getElementById("guest-bind-phone").value.trim(),
-            NS: document.getElementById("guest-bind-name").value.trim() || null,
-            device_id: getDeviceId(),
-          }),
-        });
-        document.getElementById("guest-bind-modal").style.display = "none";
-        await checkAuthStatus();
-        showToast("✅ Аккаунт привязан", "success");
-      } catch (err) {
-        showToast(err.message, "error");
       }
     });
 

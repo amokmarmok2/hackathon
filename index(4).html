@@ -186,16 +186,6 @@
 
       <div id="login-section">
         <h2>Вход в систему</h2>
-        <form class="auth-form" id="quick-phone-form">
-          <div class="form-group">
-            <label for="quick-phone-input">Быстрый вход по телефону</label>
-            <input type="tel" id="quick-phone-input" placeholder="+77001234567" required />
-          </div>
-          <button type="submit" class="btn">⚡ Войти по номеру</button>
-        </form>
-
-        <hr style="margin:18px 0;border:none;border-top:1px solid #e5e7eb;" />
-
         <form class="auth-form" id="login-form">
           <div class="form-group">
             <label for="login-email">Email</label>
@@ -205,7 +195,7 @@
             <label for="login-password">Пароль</label>
             <input type="password" id="login-password" required />
           </div>
-          <button type="submit" class="btn btn-outline">Войти по Email</button>
+          <button type="submit" class="btn">Войти по Email</button>
           <button type="button" class="btn" style="background:transparent;color:var(--secondary);" onclick="window.EcoApp.switchAuth('register')">
             Регистрация нового жителя
           </button>
@@ -328,30 +318,6 @@
           </div>
 
           <button type="submit" class="btn" id="problem-submit-btn">Отправить заявку</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- МОДАЛ: ПРИВЯЗКА ГОСТЯ -->
-    <div class="modal" id="guest-bind-modal" role="dialog" aria-modal="true" style="z-index:3600;">
-      <div class="modal-content" style="width:420px;">
-        <h3 style="margin-bottom:8px;">🎉 Заявка принята!</h3>
-        <p style="font-size:14px;color:var(--text-muted);margin-bottom:12px;">
-          Привяжите номер телефона, чтобы получать уведомления и отслеживать статус вывоза.
-        </p>
-        <form id="guest-bind-form" class="auth-form">
-          <div class="form-group">
-            <label for="guest-bind-phone">Телефон (+7XXXXXXXXXX)</label>
-            <input type="tel" id="guest-bind-phone" placeholder="+77001234567" required />
-          </div>
-          <div class="form-group">
-            <label for="guest-bind-name">Имя (необязательно)</label>
-            <input type="text" id="guest-bind-name" />
-          </div>
-          <button type="submit" class="btn">⚡ Привязать в 1 клик</button>
-          <button type="button" class="btn btn-outline" onclick="document.getElementById('guest-bind-modal').style.display='none'">
-            Остаться анонимно
-          </button>
         </form>
       </div>
     </div>
@@ -507,3 +473,4 @@
     <script src="/frontend/js/app.js"></script>
   </body>
 </html>
+

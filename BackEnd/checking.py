@@ -22,12 +22,6 @@ class UserCreate(BaseModel):
     device_id: Optional[str] = None
 
 
-class QuickPhoneAuth(BaseModel):
-    Phone: str = Field(pattern=r"^\+7\d{10}$")
-    NS: Optional[str] = None
-    device_id: Optional[str] = None
-
-
 class UserUpdate(BaseModel):
     NS: Optional[str] = Field(None, pattern=r"^[a-zA-Zа-яА-ЯёЁәіңғүұқөһӘІҢҒҮҰҚӨҺ\s-]{2,100}$")
     BIO: Optional[str] = None
