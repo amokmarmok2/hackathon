@@ -24,7 +24,7 @@
 
 - **Frontend:** [index.html](index.html) + модули в `frontend/` (`config.js`, `styles/app.css`, `js/api.js`, `js/map.js`, `js/app.js`, `manifest.json`, `sw.js`), карта на **MapLibre GL JS + OpenFreeMap** (с фолбэком на OSM).
 - **Backend:** FastAPI + SQLAlchemy + SQLite ([BackEnd/API.py](BackEnd/API.py), [BackEnd/DB.py](BackEnd/DB.py)).
-- **Безопасность:** `httpOnly` + `SameSite=Strict` cookies, 5 RBAC-ролей (`resident`, `executor`, `coordinator`, `client`, `admin`), rate-limiting, журнал аудита `audit_logs`, асинхронные email-уведомления через Gmail SMTP.
+- **Безопасность и авторизация:** `httpOnly` + `SameSite=Strict` cookies, быстрый вход и регистрация по Email через одноразовый 6-значный код (`/api/auth/quick-email/request`, `/api/auth/quick-email/verify`), 5 RBAC-ролей (`resident`, `executor`, `coordinator`, `client`, `admin`), rate-limiting, журнал аудита `audit_logs`, асинхронные email-уведомления через Gmail SMTP.
 - **AI-анализатор ([BackEnd/parsing.py](BackEnd/parsing.py)):** бесплатный локальный CV-анализатор на `Pillow` (работает без ключей) + опциональная поддержка `GROQ_API_KEY`, `OPENROUTER_API_KEY` или `OLLAMA_URL`.
 
 ---
