@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#059669" />
-    <title>EcoVolunteers — Верифицированный микро-клининг и ESG</title>
+    <meta name="theme-color" content="#1b5e3f" />
+    <title>EcoVolunteers | Диспетчерский реестр и ESG-аудит</title>
 
     <link rel="manifest" href="/frontend/manifest.json" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <link
@@ -28,9 +28,7 @@
 
     <header>
       <div class="logo">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-        </svg>
+        <span class="logo-mark" aria-hidden="true"></span>
         EcoVolunteers
       </div>
 
@@ -78,12 +76,10 @@
 
       <!-- 2. ЗАДАЧИ -->
       <section id="volunteers-tab" class="tab-content" aria-label="Задачи и слоты">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <div class="section-head">
           <div>
             <h2>Жизненный цикл заявок</h2>
-            <p style="font-size:14px;color:var(--text-muted);">
-              Фильтрация по статусу и району. Опасные отходы уходят в отдельный спецреестр.
-            </p>
+            <p>Фильтрация по статусу и району. Опасные отходы уходят в отдельный спецреестр.</p>
           </div>
           <button type="button" class="btn" id="create-slot-btn" style="display:none" onclick="window.EcoApp.openSlotModal()">
             + Слот перевозчика
@@ -112,17 +108,15 @@
           </select>
         </div>
 
-        <div class="grid-layout" id="problem-tasks-list"></div>
+        <div class="ledger-wrap" id="problem-tasks-list"></div>
       </section>
 
       <!-- 3. ESG / ОТЧЕТНОСТЬ -->
       <section id="esg-tab" class="tab-content" aria-label="ESG отчетность">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <div class="section-head">
           <div>
             <h2>Верифицированная ESG-отчетность</h2>
-            <p style="font-size:14px;color:var(--text-muted);">
-              Учитываются только заявки со статусом <strong>completed</strong>. Фактический вес не подменяется оценкой.
-            </p>
+            <p>Учитываются только заявки со статусом completed. Фактический вес не подменяется оценкой.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary" onclick="window.EcoApp.downloadEsgCsv()">
@@ -151,34 +145,57 @@
           </select>
         </div>
 
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div style="font-size:13px;color:var(--text-muted);">Завершённых уборок</div>
-            <div class="val" id="esg-confirmed">0</div>
+        <div class="kpi-strip">
+          <div class="kpi-cell">
+            <div class="kpi-label">Завершённых уборок</div>
+            <div class="kpi-val" id="esg-confirmed">0</div>
           </div>
-          <div class="kpi-card">
-            <div style="font-size:13px;color:var(--text-muted);">Фактический вес</div>
-            <div class="val" id="esg-kg">не измерялось</div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Фактический вес</div>
+            <div class="kpi-val" id="esg-kg">не измерялось</div>
           </div>
-          <div class="kpi-card">
-            <div style="font-size:13px;color:var(--text-muted);">Фактический объём</div>
-            <div class="val" id="esg-vol">не измерялось</div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Фактический объём</div>
+            <div class="kpi-val" id="esg-vol">не измерялось</div>
           </div>
-          <div class="kpi-card">
-            <div style="font-size:13px;color:var(--text-muted);">Часы волонтёров</div>
-            <div class="val" id="esg-hours">0 ч</div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Часы волонтёров</div>
+            <div class="kpi-val" id="esg-hours">0 ч</div>
           </div>
         </div>
 
-        <div class="card" style="margin-bottom:16px;background:#f8fafc;">
+        <div class="methodology-box">
           <strong>Методика подсчёта:</strong>
-          <p id="esg-methodology" style="margin-top:6px;margin-bottom:0;"></p>
+          <p id="esg-methodology" style="margin-top:4px;"></p>
         </div>
 
-        <h3 style="margin-bottom:10px;">Подтверждённые кейсы «До / После»</h3>
-        <div class="grid-layout" id="esg-cases-list"></div>
+        <h3 style="margin-bottom:10px;font-size:16px;font-weight:600;">Подтверждённые кейсы «До / После»</h3>
+        <div class="ledger-wrap" id="esg-cases-list"></div>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <span>EcoVolunteers · Реестр вывоза ТБО и ESG-аудита</span>
+      <div class="footer-links">
+        <button type="button" class="btn-link" onclick="window.EcoApp.openLegalModal('privacy')">
+          Политика обработки данных
+        </button>
+        <button type="button" class="btn-link" onclick="window.EcoApp.openLegalModal('offer')">
+          Публичная оферта
+        </button>
+      </div>
+    </footer>
+
+    <!-- МОДАЛ: ПОЛИТИКА / ОФЕРТА -->
+    <div class="modal" id="legal-modal" role="dialog" aria-modal="true" style="z-index:3700;">
+      <div class="modal-content" style="width:540px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 id="legal-title"></h3>
+          <button type="button" class="close-btn" aria-label="Закрыть" onclick="window.EcoApp.closeLegalModal()">✖</button>
+        </div>
+        <p id="legal-body" style="font-size:14px;color:var(--text-secondary);line-height:1.6;"></p>
+      </div>
+    </div>
 
     <!-- SIDEBAR -->
     <aside id="sidebar" aria-label="Панель профиля">

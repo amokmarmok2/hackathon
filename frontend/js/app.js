@@ -130,7 +130,7 @@ window.EcoApp = (() => {
   async function loadProblems() {
     const listEl = document.getElementById("problem-tasks-list");
     if (listEl) {
-      listEl.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+      listEl.innerHTML = '<div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>';
     }
 
     try {
@@ -184,24 +184,41 @@ window.EcoApp = (() => {
       return;
     }
 
-    listEl.innerHTML = problems
+    const rows = problems
       .map((p) => {
         const meta = STATUS_META[p.status] || STATUS_META.reported;
         return `
-          <article class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-              <strong>Точка #${p.id} · ${esc(p.district)}</strong>
-              <span class="badge ${meta.cls}">${meta.text}</span>
-            </div>
-            <p><strong>Фракции:</strong> ${esc(p.fractions || "ТБО")}</p>
-            <p><strong>Оценка:</strong> ${esc(p.scale_label || "Мало")} (~${p.estimated_weight_kg} кг)</p>
-            <p><strong>Подтверждений:</strong> ${p.confirmations_count || 1}${p.is_flagged ? " · 🚩 Жалоба" : ""}</p>
-            <button type="button" class="btn" style="width:100%" onclick="window.EcoApp.openProblemDetail(${p.id})">
-              Открыть карточку
-            </button>
-          </article>`;
+          <tr>
+            <td class="mono">#${p.id}</td>
+            <td>${esc(p.district)}</td>
+            <td><span class="badge ${meta.cls}">${meta.text}</span></td>
+            <td>${esc(p.fractions || "ТБО")}</td>
+            <td class="mono">${p.estimated_weight_kg} кг (${esc(p.scale || "small")})</td>
+            <td class="mono">${p.confirmations_count || 1}${p.is_flagged ? " 🚩" : ""}</td>
+            <td>
+              <button type="button" class="btn btn-outline" style="min-height:36px;padding:6px 10px;" onclick="window.EcoApp.openProblemDetail(${p.id})">
+                Карточка
+              </button>
+            </td>
+          </tr>`;
       })
       .join("");
+
+    listEl.innerHTML = `
+      <table class="ledger-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Район</th>
+            <th>Статус</th>
+            <th>Фракции</th>
+            <th>Оценка</th>
+            <th>Подтв.</th>
+            <th>Действие</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
   }
 
   // ─── СОЗДАНИЕ ТОЧКИ + ДЕДУПЛИКАЦИЯ + ЗАГРУЗКА ФАЙЛА ───
@@ -595,7 +612,7 @@ window.EcoApp = (() => {
 
   async function loadEsgReport() {
     const list = document.getElementById("esg-cases-list");
-    list.innerHTML = '<div class="skeleton"></div>';
+    list.innerHTML = '<div class="skeleton-row"></div><div class="skeleton-row"></div>';
     try {
       const data = await request(`/problems/esg-report${_esgQuery()}`);
       document.getElementById("esg-confirmed").textContent = data.completed_count;
@@ -611,24 +628,40 @@ window.EcoApp = (() => {
         return;
       }
 
-      list.innerHTML = data.verified_cases
+      const rows = data.verified_cases
         .map(
           (c) => `
-          <article class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong>Кейс #${c.id} · ${esc(c.district)}</strong>
-              <span class="badge">completed</span>
-            </div>
-            <p><strong>Проект:</strong> ${esc(c.project_name)}</p>
-            <p><strong>Фактический вес:</strong> ${c.actual_weight_kg !== null ? c.actual_weight_kg + " кг" : "не измерялось"}</p>
-            <p><strong>Фактический объём:</strong> ${c.actual_volume_m3 !== null ? c.actual_volume_m3 + " м³" : "не измерялось"}</p>
-            <p><strong>Таймстамп завершения:</strong> ${esc((c.completed_at || "").slice(0, 19).replace("T", " "))}</p>
-            <button type="button" class="btn btn-outline" style="width:100%" onclick="window.EcoApp.openProblemDetail(${c.id})">
-              Фото До / После и аудит
-            </button>
-          </article>`
+          <tr>
+            <td class="mono">#${c.id}</td>
+            <td>${esc(c.district)}</td>
+            <td>${esc(c.project_name)}</td>
+            <td class="mono">${c.actual_weight_kg !== null ? c.actual_weight_kg + " кг" : "не измерялось"}</td>
+            <td class="mono">${c.actual_volume_m3 !== null ? c.actual_volume_m3 + " м³" : "не измерялось"}</td>
+            <td class="mono">${esc((c.completed_at || "").slice(0, 19).replace("T", " "))}</td>
+            <td>
+              <button type="button" class="btn btn-outline" style="min-height:36px;padding:6px 10px;" onclick="window.EcoApp.openProblemDetail(${c.id})">
+                До / После
+              </button>
+            </td>
+          </tr>`
         )
         .join("");
+
+      list.innerHTML = `
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Район</th>
+              <th>Проект</th>
+              <th>Факт. вес</th>
+              <th>Факт. объём</th>
+              <th>Завершено (UTC)</th>
+              <th>Аудит</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
     } catch (err) {
       list.innerHTML = `<div class="error-state">${esc(err.message)}</div>`;
     }
@@ -643,6 +676,25 @@ window.EcoApp = (() => {
   }
 
   // ─── СЛОТЫ ПЕРЕВОЗЧИКОВ И АДМИН-РОЛИ ────────────────────
+  function openLegalModal(kind) {
+    const title = document.getElementById("legal-title");
+    const body = document.getElementById("legal-body");
+    if (kind === "privacy") {
+      title.textContent = "Политика обработки данных";
+      body.textContent =
+        "Платформа EcoVolunteers обрабатывает адрес электронной почты, номер телефона (при добровольной регистрации), геокоординаты точек загрязнения и фотоматериалы исключительно для координации вывоза отходов и формирования верифицированной ESG-отчетности. Сессионные токены хранятся в защищённых httpOnly cookies. Загружаемые фото очищаются от небезопасных имён файлов и проверяются по SHA-256.";
+    } else {
+      title.textContent = "Публичная оферта на оказание услуг микро-клининга";
+      body.textContent =
+        "Настоящая оферта регулирует порядок заказа, исполнения и приёмки работ по локальной очистке городских территорий. Обязательным условием закрытия заявки (статус completed) и разблокировки выплаты является прохождение GPS-сверки (допуск 50 м), загрузка фото «До» и «После» и подтверждение фактического вывоза координатором. Фактический вес и объём фиксируются в отчёте только по результатам замера.";
+    }
+    document.getElementById("legal-modal").style.display = "flex";
+  }
+
+  function closeLegalModal() {
+    document.getElementById("legal-modal").style.display = "none";
+  }
+
   function openSlotModal() {
     document.getElementById("slot-create-modal").style.display = "flex";
   }
@@ -911,6 +963,8 @@ window.EcoApp = (() => {
     loadEsgReport,
     downloadEsgCsv,
     downloadEsgPdf,
+    openLegalModal,
+    closeLegalModal,
     openSlotModal,
     closeSlotModal,
     openAdminPanel,

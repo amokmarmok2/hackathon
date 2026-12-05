@@ -4,15 +4,15 @@ window.EcoMap = (() => {
   let manualPickCallback = null;
 
   const STATUS_META = {
-    reported: { text: "Зафиксирована", cls: "badge-warn", color: "#d97706" },
-    verified: { text: "Проверена", cls: "badge-info", color: "#2563eb" },
-    rejected: { text: "Отклонена", cls: "badge-danger", color: "#dc2626" },
-    hazardous: { text: "⚠️ Опасные отходы", cls: "badge-danger", color: "#b91c1c" },
-    assigned: { text: "Назначен слот", cls: "badge", color: "#059669" },
-    in_progress: { text: "В работе", cls: "badge-info", color: "#1d4ed8" },
-    review_pending: { text: "На проверке", cls: "badge-warn", color: "#7c3aed" },
-    rework: { text: "На доработке", cls: "badge-danger", color: "#ea580c" },
-    completed: { text: "Вывоз подтвержден", cls: "badge", color: "#047857" },
+    reported: { text: "Зафиксирована", cls: "badge-warn", color: "#92580a" },
+    verified: { text: "Проверена", cls: "badge-info", color: "#1e4b7a" },
+    rejected: { text: "Отклонена", cls: "badge-danger", color: "#9b2c2c" },
+    hazardous: { text: "⚠️ Опасные отходы", cls: "badge-danger", color: "#7c2222" },
+    assigned: { text: "Назначен слот", cls: "badge-ok", color: "#1b5e3f" },
+    in_progress: { text: "В работе", cls: "badge-info", color: "#16385c" },
+    review_pending: { text: "На проверке", cls: "badge-warn", color: "#704207" },
+    rework: { text: "На доработке", cls: "badge-danger", color: "#9b2c2c" },
+    completed: { text: "Вывоз подтвержден", cls: "badge-ok", color: "#14472f" },
   };
 
   function init() {
@@ -95,21 +95,20 @@ window.EcoMap = (() => {
       el.type = "button";
       el.setAttribute("aria-label", `Точка #${prob.id}: ${meta.text}`);
       el.style.cssText = `
-        width: 28px; height: 28px; border-radius: 50%;
-        background: ${meta.color}; border: 2.5px solid #ffffff;
-        color: #ffffff; font-size: 11px; font-weight: 700;
-        display: flex; align-items: center; justify-content: center;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.3); cursor: pointer;
+        min-width: 26px; height: 24px; padding: 0 5px; border-radius: 4px;
+        background: ${meta.color}; border: 1.5px solid #f7f6f2;
+        color: #f7f6f2; font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600;
+        display: flex; align-items: center; justify-content: center; cursor: pointer;
       `;
       el.textContent = String(prob.id);
 
-      const popup = new maplibregl.Popup({ offset: 16 }).setHTML(`
-        <div style="min-width:185px;text-align:center;font-family:Inter,sans-serif;">
-          <strong>Точка #${prob.id}</strong><br>
-          <span style="font-size:13px;color:#374151;">${window.EcoApp.esc(prob.fractions || "ТБО")}</span><br>
-          <span style="font-size:12px;font-weight:700;color:${meta.color};">${meta.text}</span><br>
+      const popup = new maplibregl.Popup({ offset: 14 }).setHTML(`
+        <div style="min-width:185px;font-family:'IBM Plex Sans',sans-serif;">
+          <strong style="font-family:'IBM Plex Mono',monospace;">#${prob.id}</strong> · ${window.EcoApp.esc(prob.district)}<br>
+          <span style="font-size:13px;color:#4a4843;">${window.EcoApp.esc(prob.fractions || "ТБО")}</span><br>
+          <span style="font-size:12px;font-weight:600;color:${meta.color};">${meta.text}</span><br>
           <button type="button" onclick="window.EcoApp.openProblemDetail(${prob.id})"
-            style="margin-top:8px;background:#059669;color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;width:100%;">
+            style="margin-top:8px;background:#1b5e3f;color:#f7f6f2;border:none;padding:7px 10px;border-radius:4px;cursor:pointer;font-size:13px;font-weight:500;width:100%;">
             Открыть карточку
           </button>
         </div>
