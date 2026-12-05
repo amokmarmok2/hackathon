@@ -1,11 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from DB import engine, Base
-from routers import auth, users, problems, organization, tasks, ai, ewaste, moderation
+from routers import auth, users, problems, organization, tasks, ai
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Company of Volunteers API")
+app = FastAPI(title="EcoVolunteers PWA & ESG API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -21,5 +21,3 @@ app.include_router(problems.router)
 app.include_router(organization.router)
 app.include_router(tasks.router)
 app.include_router(ai.router)
-app.include_router(ewaste.router)
-app.include_router(moderation.router)
