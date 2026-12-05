@@ -1,5 +1,8 @@
-from fastapi import FastAPI
+from pathlib import Path
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from config import settings
 from migrate import run_migrations
@@ -9,6 +12,28 @@ import media
 run_migrations()
 
 app = FastAPI(title="EcoVolunteers Production MVP API")
+
+ERRORS_DIR = Path(__file__).resolve().parent.parent / "frontend" / "errors"
+
+
+@app.exception_handler(StarletteHTTPException)
+async def custom_http_exception_handler(request: Request, exc: StarletteHTTPException):
+    accept = request.headers.get("accept", "")
+    if "text/html" in accept and not request.url.path.startswith("/api/"):
+        page = ERRORS_DIR / f"{exc.status_code}.html"
+        if page.is_file():
+            return HTMLResponse(page.read_text(encoding="utf-8"), status_code=exc.status_code)
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
+
+@app.exception_handler(Exception)
+async def custom_500_handler(request: Request, exc: Exception):
+    accept = request.headers.get("accept", "")
+    if "text/html" in accept and not request.url.path.startswith("/api/"):
+        page = ERRORS_DIR / "500.html"
+        if page.is_file():
+            return HTMLResponse(page.read_text(encoding="utf-8"), status_code=500)
+    return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
 
 app.add_middleware(
     CORSMiddleware,

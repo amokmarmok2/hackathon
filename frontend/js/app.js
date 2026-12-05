@@ -167,10 +167,16 @@ window.EcoApp = (() => {
       renderProblemTasks(problems);
     } catch (err) {
       if (listEl) {
+        const code = err.status ? `HTTP ${err.status}` : "OFFLINE / NETWORK";
         listEl.innerHTML = `
-          <div class="error-state">
+          <div class="error-page-card" style="margin:16px auto;">
+            <div class="error-code mono">${code}</div>
+            <h1>Не удалось загрузить реестр</h1>
             <p>${esc(err.message)}</p>
-            <button type="button" class="btn" onclick="window.EcoApp.loadProblems()">🔄 Повторить</button>
+            <div class="error-actions">
+              <button type="button" class="btn" onclick="window.EcoApp.loadProblems()">🔄 Повторить</button>
+              <button type="button" class="btn btn-outline" onclick="window.EcoApp.openTab('map-tab', document.querySelector('.tab-btn'))">На карту</button>
+            </div>
           </div>`;
       }
     }
@@ -189,14 +195,14 @@ window.EcoApp = (() => {
         const meta = STATUS_META[p.status] || STATUS_META.reported;
         return `
           <tr>
-            <td class="mono">#${p.id}</td>
-            <td>${esc(p.district)}</td>
-            <td><span class="badge ${meta.cls}">${meta.text}</span></td>
-            <td>${esc(p.fractions || "ТБО")}</td>
-            <td class="mono">${p.estimated_weight_kg} кг (${esc(p.scale || "small")})</td>
-            <td class="mono">${p.confirmations_count || 1}${p.is_flagged ? " 🚩" : ""}</td>
-            <td>
-              <button type="button" class="btn btn-outline" style="min-height:36px;padding:6px 10px;" onclick="window.EcoApp.openProblemDetail(${p.id})">
+            <td data-label="ID" class="mono">#${p.id}</td>
+            <td data-label="Район">${esc(p.district)}</td>
+            <td data-label="Статус"><span class="badge ${meta.cls}">${meta.text}</span></td>
+            <td data-label="Фракции">${esc(p.fractions || "ТБО")}</td>
+            <td data-label="Оценка" class="mono">${p.estimated_weight_kg} кг (${esc(p.scale || "small")})</td>
+            <td data-label="Подтв." class="mono">${p.confirmations_count || 1}${p.is_flagged ? " 🚩" : ""}</td>
+            <td data-label="Действие">
+              <button type="button" class="btn btn-outline" style="min-height:38px;padding:6px 12px;" onclick="window.EcoApp.openProblemDetail(${p.id})">
                 Карточка
               </button>
             </td>
@@ -632,14 +638,14 @@ window.EcoApp = (() => {
         .map(
           (c) => `
           <tr>
-            <td class="mono">#${c.id}</td>
-            <td>${esc(c.district)}</td>
-            <td>${esc(c.project_name)}</td>
-            <td class="mono">${c.actual_weight_kg !== null ? c.actual_weight_kg + " кг" : "не измерялось"}</td>
-            <td class="mono">${c.actual_volume_m3 !== null ? c.actual_volume_m3 + " м³" : "не измерялось"}</td>
-            <td class="mono">${esc((c.completed_at || "").slice(0, 19).replace("T", " "))}</td>
-            <td>
-              <button type="button" class="btn btn-outline" style="min-height:36px;padding:6px 10px;" onclick="window.EcoApp.openProblemDetail(${c.id})">
+            <td data-label="ID" class="mono">#${c.id}</td>
+            <td data-label="Район">${esc(c.district)}</td>
+            <td data-label="Проект">${esc(c.project_name)}</td>
+            <td data-label="Факт. вес" class="mono">${c.actual_weight_kg !== null ? c.actual_weight_kg + " кг" : "не измерялось"}</td>
+            <td data-label="Факт. объём" class="mono">${c.actual_volume_m3 !== null ? c.actual_volume_m3 + " м³" : "не измерялось"}</td>
+            <td data-label="Завершено" class="mono">${esc((c.completed_at || "").slice(0, 19).replace("T", " "))}</td>
+            <td data-label="Аудит">
+              <button type="button" class="btn btn-outline" style="min-height:38px;padding:6px 12px;" onclick="window.EcoApp.openProblemDetail(${c.id})">
                 До / После
               </button>
             </td>
@@ -663,7 +669,16 @@ window.EcoApp = (() => {
           <tbody>${rows}</tbody>
         </table>`;
     } catch (err) {
-      list.innerHTML = `<div class="error-state">${esc(err.message)}</div>`;
+      const code = err.status ? `HTTP ${err.status}` : "OFFLINE / NETWORK";
+      list.innerHTML = `
+        <div class="error-page-card" style="margin:16px auto;">
+          <div class="error-code mono">${code}</div>
+          <h1>Не удалось загрузить ESG-отчёт</h1>
+          <p>${esc(err.message)}</p>
+          <div class="error-actions">
+            <button type="button" class="btn" onclick="window.EcoApp.loadEsgReport()">🔄 Повторить</button>
+          </div>
+        </div>`;
     }
   }
 

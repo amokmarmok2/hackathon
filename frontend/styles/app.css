@@ -497,6 +497,52 @@ main {
   background: var(--bg-surface);
 }
 
+.error-page-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 140px);
+}
+
+.error-page-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 28px 24px;
+  max-width: 480px;
+  width: 100%;
+}
+
+.error-code {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--danger);
+  background: #f5e2e2;
+  border: 1px solid rgba(155, 44, 44, 0.25);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+}
+
+.error-page-card h1 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.error-page-card p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 18px;
+}
+
+.error-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* SIDEBAR & MODALS */
 #sidebar {
   position: fixed;
@@ -750,6 +796,58 @@ footer.site-footer {
   #sidebar {
     width: 100%;
     right: -100%;
+  }
+
+  /* Телефонный вид для таблиц-реестров (без горизонтального скролла) */
+  .ledger-table thead {
+    display: none;
+  }
+
+  .ledger-table,
+  .ledger-table tbody,
+  .ledger-table tr,
+  .ledger-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .ledger-table tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .ledger-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: none;
+    text-align: right;
+  }
+
+  .ledger-table td::before {
+    content: attr(data-label);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  /* Модалы как bottom-sheet на телефоне */
+  .modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-content {
+    width: 100% !important;
+    max-height: 90vh;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
   }
 
   footer.site-footer {
