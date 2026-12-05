@@ -2,15 +2,6 @@ from pydantic import BaseModel, Field, EmailStr, ConfigDict
 from typing import Optional
 
 
-class OrgInvitationResponse(BaseModel):
-    id: int
-    org_id: int
-    user_id: int
-    status: str
-
-    model_config = ConfigDict(from_attributes=True)
-
-
 class PublicUserResponse(BaseModel):
     id: int
     NS: str
@@ -26,16 +17,14 @@ class UserCreate(BaseModel):
     NS: str = Field(pattern=r"^[a-zA-Zа-яА-ЯёЁәіңғүұқөһӘІҢҒҮҰҚӨҺ\s-]{2,100}$")
     Phone: str = Field(pattern=r"^\+7\d{10}$")
     Email: EmailStr
-    password: str
+    password: str = Field(min_length=6)
     BIO: Optional[str] = None
-    role: Optional[str] = Field("executor", pattern=r"^(guest|executor|b2b_client|dispatcher)$")
     device_id: Optional[str] = None
 
 
 class QuickPhoneAuth(BaseModel):
     Phone: str = Field(pattern=r"^\+7\d{10}$")
     NS: Optional[str] = None
-    role: Optional[str] = Field("guest", pattern=r"^(guest|executor|b2b_client|dispatcher)$")
     device_id: Optional[str] = None
 
 
@@ -45,7 +34,7 @@ class UserUpdate(BaseModel):
 
 
 class UserRoleUpdate(BaseModel):
-    role: str = Field(pattern=r"^(guest|executor|b2b_client|dispatcher)$")
+    role: str = Field(pattern=r"^(resident|executor|coordinator|client|admin)$")
 
 
 class UserResponse(BaseModel):
@@ -67,12 +56,6 @@ class OrganizationCreate(BaseModel):
     contacts: str
 
 
-class OrganizationUpdate(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = None
-    contacts: Optional[str] = None
-
-
 class OrganizationResponse(BaseModel):
     id: int
     name: str
@@ -83,29 +66,72 @@ class OrganizationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-# --- Эко-точки и верификация До/После ---
+class OrgInvitationResponse(BaseModel):
+    id: int
+    org_id: int
+    user_id: int
+    status: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class InviteStatusUpdate(BaseModel):
+    status: str = Field(pattern=r"^(accepted|reject)$")
+
+
+# --- Слоты перевозчиков (Этап 2) ---
+
+class CarrierSlotCreate(BaseModel):
+    carrier_name: str = Field(min_length=2, max_length=120)
+    slot_window: str = Field(min_length=3, max_length=120)
+    district: str = Field(default="Алмалинский", max_length=80)
+    capacity: int = Field(default=5, ge=1, le=100)
+
+
+class CarrierSlotResponse(BaseModel):
+    id: int
+    carrier_name: str
+    slot_window: str
+    district: str
+    capacity: int
+    current_load: int
+    status: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# --- Заявки и строгая машина состояний ---
 
 class EcoProblemCreate(BaseModel):
     coordinates: str
+    district: Optional[str] = "Центр"
+    project_name: Optional[str] = "Пилот Алматы"
     description: Optional[str] = ""
-    photo_url: Optional[str] = None
     device_id: Optional[str] = None
     fractions: Optional[str] = None
     scale: Optional[str] = "small"
     scale_label: Optional[str] = None
     bags_120l: Optional[int] = 2
     gloves_pairs: Optional[int] = 2
-    estimated_kg: Optional[float] = 15.0
+    estimated_weight_kg: Optional[float] = 15.0
+    estimated_volume_m3: Optional[float] = 0.25
     is_hazardous: Optional[bool] = False
     hazard_reason: Optional[str] = None
-    pollution_score: Optional[int] = 0
-    trash_type: Optional[str] = None
     ai_advice: Optional[str] = None
-    carrier_slot: Optional[str] = None
+    photo_path: Optional[str] = None
+    photo_hash: Optional[str] = None
+    photo_uploaded_at: Optional[str] = None
+    exif_timestamp: Optional[str] = None
 
 
-class CarrierSlotAssign(BaseModel):
-    carrier_slot: str
+class VerifyDecision(BaseModel):
+    approved: bool
+    reason: Optional[str] = None
+
+
+class AssignSlotRequest(BaseModel):
+    carrier_slot_id: int
+    executor_id: Optional[int] = None
 
 
 class TakeWorkRequest(BaseModel):
@@ -113,50 +139,85 @@ class TakeWorkRequest(BaseModel):
 
 
 class CompleteWorkRequest(BaseModel):
-    after_photo_url: str
+    after_photo_path: str
+    after_photo_hash: Optional[str] = None
     after_coordinates: str
-    after_timestamp: Optional[str] = None
     exif_timestamp: Optional[str] = None
 
 
-class EcoProblemUpdateStatus(BaseModel):
-    status: str = Field(
-        pattern=r"^(awaiting_slot|available|in_progress|bags_collected|pickup_confirmed|hazardous_forwarded)$"
-    )
+class ReworkRequest(BaseModel):
+    comment: str = Field(min_length=3, max_length=500)
+
+
+class ConfirmCompletedRequest(BaseModel):
+    actual_weight_kg: Optional[float] = Field(None, gt=0, le=50000)
+    actual_volume_m3: Optional[float] = Field(None, gt=0, le=500)
+
+
+class FlagProblemRequest(BaseModel):
+    reason: str = Field(min_length=3, max_length=300)
 
 
 class EcoProblemResponse(BaseModel):
     id: int
     coordinates: str
+    district: str
+    project_name: str
     description: Optional[str] = ""
-    photo_url: Optional[str] = None
-    after_photo_url: Optional[str] = None
     status: str
     author_id: Optional[int] = None
     device_id: Optional[str] = None
     executor_id: Optional[int] = None
+    carrier_slot_id: Optional[int] = None
+    carrier_slot: Optional[str] = None
     work_mode: Optional[str] = None
     payout_amount: float = 0.0
     volunteer_hours: float = 0.0
     payout_unlocked: bool = False
+    estimated_weight_kg: float = 15.0
+    estimated_volume_m3: float = 0.25
+    actual_weight_kg: Optional[float] = None
+    actual_volume_m3: Optional[float] = None
     fractions: Optional[str] = None
     scale: Optional[str] = None
     scale_label: Optional[str] = None
     bags_120l: Optional[int] = None
     gloves_pairs: Optional[int] = None
-    estimated_kg: float = 15.0
     is_hazardous: bool = False
     hazard_reason: Optional[str] = None
-    pollution_score: Optional[int] = None
-    trash_type: Optional[str] = None
     ai_advice: Optional[str] = None
-    carrier_slot: Optional[str] = None
-    created_at: Optional[str] = None
+    photo_path: Optional[str] = None
+    photo_hash: Optional[str] = None
+    photo_uploaded_at: Optional[str] = None
+    after_photo_path: Optional[str] = None
+    after_photo_hash: Optional[str] = None
+    after_uploaded_at: Optional[str] = None
     after_coordinates: Optional[str] = None
-    after_timestamp: Optional[str] = None
+    after_server_timestamp: Optional[str] = None
     gps_distance_m: Optional[float] = None
-    exif_verified: bool = False
-    pickup_confirmed_at: Optional[str] = None
+    exif_timestamp: Optional[str] = None
+    rejection_reason: Optional[str] = None
+    rework_comment: Optional[str] = None
+    is_flagged: bool = False
+    flag_reason: Optional[str] = None
+    confirmations_count: int = 1
+    created_at: str
+    completed_at: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AuditLogResponse(BaseModel):
+    id: int
+    user_id: Optional[int] = None
+    role: str
+    action: str
+    entity_type: str
+    entity_id: Optional[int] = None
+    old_value: Optional[str] = None
+    new_value: Optional[str] = None
+    reason: Optional[str] = None
+    timestamp: str
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -197,14 +258,3 @@ class TeamResponse(BaseModel):
     leader_id: int
 
     model_config = ConfigDict(from_attributes=True)
-
-
-class TeamMemberResponse(BaseModel):
-    user_id: int
-    team_id: int
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class InviteStatusUpdate(BaseModel):
-    status: str = Field(pattern=r"^(accepted|reject)$")

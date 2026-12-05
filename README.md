@@ -54,17 +54,55 @@
 
 ---
 
-## Локальный запуск
-
-### 1. Бэкенд (FastAPI)
+## Локальный запуск одной командой
 
 ```bash
-cd BackEnd
-uvicorn API:app --reload --host 0.0.0.0 --port 8000
+./start.sh
+# или через Makefile:
+make run
 ```
 
-Документация API доступна по адресу `http://localhost:8000/docs`.
+Скрипт автоматически:
+1. Создаст `BackEnd/.env` из `BackEnd/.env.example` (при первом запуске).
+2. Применит миграции (`BackEnd/migrate.py`) и засеет демо-аккаунты (`BackEnd/seed.py`).
+3. Поднимет фронтенд на `http://127.0.0.1:3000` и FastAPI API на `http://127.0.0.1:8000/docs`.
 
-### 2. Фронтенд
+### Демо-аккаунты (после `seed.py`)
+- `resident@eco.kz` / `DemoPass123!` (`resident`)
+- `executor@eco.kz` / `DemoPass123!` (`executor`)
+- `coordinator@eco.kz` / `DemoPass123!` (`coordinator`)
+- `client@eco.kz` / `DemoPass123!` (`client`)
+- `admin@eco.kz` / `AdminPass123!` (`admin`)
 
-Откройте [index(4).html](index(4).html) в браузере (или раздайте через любой статический сервер, например `python3 -m http.server 3000`).
+---
+
+## Настройка HTTPS (Production)
+
+Для работы `httpOnly` + `Secure` cookies и PWA Service Worker в продакшене используйте обратный прокси с TLS:
+- **Nginx:** готовый пример конфигурации лежит в [nginx.conf.example](nginx.conf.example) (выпуск сертификата через `certbot --nginx -d eco.example.com`).
+- **Caddy (альтернатива с авто-HTTPS):**
+  ```caddyfile
+  eco.example.com {
+      handle /api/* {
+          reverse_proxy 127.0.0.1:8000
+      }
+      handle {
+          root * /var/www/ecovolunteers
+          file_server
+      }
+  }
+  ```
+В `BackEnd/.env` задайте `COOKIE_SECURE=true` и `CORS_ORIGINS=https://eco.example.com`.
+
+---
+
+## Бэкап и восстановление БД
+
+```bash
+# Создание горячего бэкапа SQLite:
+make backup
+
+# Восстановление из файла:
+make restore FILE=backups/eco_YYYYMMDD_HHMMSS.db
+```
+

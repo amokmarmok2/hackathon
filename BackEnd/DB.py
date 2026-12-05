@@ -1,24 +1,44 @@
 import re
 from datetime import datetime, timezone
 from typing import Optional
-from sqlalchemy import create_engine, String, ForeignKey, Boolean, Float, Integer, text
+from sqlalchemy import create_engine, String, ForeignKey, Boolean, Float, Integer, Text
 from sqlalchemy.orm import declarative_base, sessionmaker, validates, Mapped, mapped_column
 from email_validator import validate_email as check_email, EmailNotValidError
 
+from config import settings
+
 Base = declarative_base()
 
-error_404 = "Error 404, status not found in our data base"
-error_101 = "Error 101, pattern is not coincidence"
+ALLOWED_ROLES = ("resident", "executor", "coordinator", "client", "admin")
 
-ALLOWED_ROLES = ("guest", "executor", "b2b_client", "dispatcher")
 ALLOWED_PROBLEM_STATUSES = (
-    "awaiting_slot",
-    "available",
+    "reported",
+    "verified",
+    "rejected",
+    "hazardous",
+    "assigned",
     "in_progress",
-    "bags_collected",
-    "pickup_confirmed",
-    "hazardous_forwarded",
+    "review_pending",
+    "rework",
+    "completed",
 )
+
+# Строгая машина состояний (допустимые переходы)
+ALLOWED_TRANSITIONS: dict[str, set[str]] = {
+    "reported": {"verified", "rejected", "hazardous"},
+    "verified": {"assigned", "rejected", "hazardous"},
+    "rejected": set(),
+    "hazardous": {"completed"},  # закрывается спецслужбами / админом
+    "assigned": {"in_progress", "rejected"},
+    "in_progress": {"review_pending"},
+    "review_pending": {"completed", "rework"},
+    "rework": {"review_pending"},
+    "completed": set(),
+}
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 class User(Base):
@@ -30,21 +50,21 @@ class User(Base):
     Email: Mapped[str] = mapped_column(unique=True)
     BIO: Mapped[Optional[str]] = mapped_column(nullable=True)
     Password_hash: Mapped[str] = mapped_column()
-    role: Mapped[str] = mapped_column(default="executor")
+    role: Mapped[str] = mapped_column(default="resident")
     verified_hours: Mapped[float] = mapped_column(Float, default=0.0)
     earned_payout: Mapped[float] = mapped_column(Float, default=0.0)
     device_id: Mapped[Optional[str]] = mapped_column(nullable=True)
 
     @validates("role")
     def validate_role(self, key, value):
-        assert value in ALLOWED_ROLES, error_404
+        if value not in ALLOWED_ROLES:
+            raise ValueError(f"Недопустимая роль: {value}")
         return value
 
     @validates("Phone")
     def validate_phone(self, key, phone):
-        pattern = r"^\+7\d{10}$"
-        if not re.match(pattern, phone):
-            raise ValueError(error_101)
+        if not re.match(r"^\+7\d{10}$", phone):
+            raise ValueError("Телефон должен быть в формате +7XXXXXXXXXX")
         return phone
 
     @validates("Email")
@@ -53,7 +73,7 @@ class User(Base):
             valid = check_email(email, check_deliverability=False)
             return valid.normalized
         except EmailNotValidError:
-            raise ValueError(error_101)
+            raise ValueError("Некорректный формат Email")
 
 
 class Organization(Base):
@@ -66,55 +86,104 @@ class Organization(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"))
 
 
+class CarrierSlot(Base):
+    __tablename__ = "carrier_slots"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    carrier_name: Mapped[str] = mapped_column()
+    slot_window: Mapped[str] = mapped_column()
+    district: Mapped[str] = mapped_column(default="Алмалинский")
+    capacity: Mapped[int] = mapped_column(Integer, default=5)
+    current_load: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(default="open")  # open | full | closed
+
+    @validates("status")
+    def validate_slot_status(self, key, value):
+        if value not in ("open", "full", "closed"):
+            raise ValueError("Недопустимый статус слота")
+        return value
+
+
 class EcoProblem(Base):
     __tablename__ = "eco_problems"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     coordinates: Mapped[str] = mapped_column()
+    district: Mapped[str] = mapped_column(default="Центр")
+    project_name: Mapped[str] = mapped_column(default="Пилот Алматы")
     description: Mapped[Optional[str]] = mapped_column(nullable=True, default="")
-    photo_url: Mapped[Optional[str]] = mapped_column(nullable=True)
-    after_photo_url: Mapped[Optional[str]] = mapped_column(nullable=True)
-    status: Mapped[str] = mapped_column(default="awaiting_slot")
+    status: Mapped[str] = mapped_column(default="reported")
 
     author_id: Mapped[Optional[int]] = mapped_column(ForeignKey("accounts.id"), nullable=True)
     device_id: Mapped[Optional[str]] = mapped_column(nullable=True)
     executor_id: Mapped[Optional[int]] = mapped_column(ForeignKey("accounts.id"), nullable=True)
+    carrier_slot_id: Mapped[Optional[int]] = mapped_column(ForeignKey("carrier_slots.id"), nullable=True)
+    carrier_slot: Mapped[Optional[str]] = mapped_column(nullable=True)
 
     work_mode: Mapped[Optional[str]] = mapped_column(nullable=True)  # paid | volunteer
     payout_amount: Mapped[float] = mapped_column(Float, default=0.0)
     volunteer_hours: Mapped[float] = mapped_column(Float, default=0.0)
     payout_unlocked: Mapped[bool] = mapped_column(Boolean, default=False)
 
-    # AI-смета
+    # Жёсткое разделение оценки и факта
+    estimated_weight_kg: Mapped[float] = mapped_column(Float, default=15.0)
+    estimated_volume_m3: Mapped[float] = mapped_column(Float, default=0.25)
+    actual_weight_kg: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    actual_volume_m3: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+
+    # AI-смета и безопасность
     fractions: Mapped[Optional[str]] = mapped_column(nullable=True)
-    scale: Mapped[Optional[str]] = mapped_column(nullable=True)  # small | medium | large
+    scale: Mapped[Optional[str]] = mapped_column(nullable=True)
     scale_label: Mapped[Optional[str]] = mapped_column(nullable=True)
     bags_120l: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     gloves_pairs: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    estimated_kg: Mapped[float] = mapped_column(Float, default=15.0)
     is_hazardous: Mapped[bool] = mapped_column(Boolean, default=False)
     hazard_reason: Mapped[Optional[str]] = mapped_column(nullable=True)
-    trash_type: Mapped[Optional[str]] = mapped_column(nullable=True)
-    pollution_score: Mapped[Optional[int]] = mapped_column(nullable=True)
     ai_advice: Mapped[Optional[str]] = mapped_column(nullable=True)
 
-    # Логистика (правило "собрали -> забрали")
-    carrier_slot: Mapped[Optional[str]] = mapped_column(nullable=True)
+    # Медиа (хранение файлов на диске, в БД только путь, хэш и метаданные)
+    photo_path: Mapped[Optional[str]] = mapped_column(nullable=True)
+    photo_hash: Mapped[Optional[str]] = mapped_column(nullable=True)
+    photo_uploaded_at: Mapped[Optional[str]] = mapped_column(nullable=True)
 
-    # Аудит До / После
-    created_at: Mapped[Optional[str]] = mapped_column(
-        nullable=True, default=lambda: datetime.now(timezone.utc).isoformat()
-    )
+    after_photo_path: Mapped[Optional[str]] = mapped_column(nullable=True)
+    after_photo_hash: Mapped[Optional[str]] = mapped_column(nullable=True)
+    after_uploaded_at: Mapped[Optional[str]] = mapped_column(nullable=True)
     after_coordinates: Mapped[Optional[str]] = mapped_column(nullable=True)
-    after_timestamp: Mapped[Optional[str]] = mapped_column(nullable=True)
+    after_server_timestamp: Mapped[Optional[str]] = mapped_column(nullable=True)
     gps_distance_m: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    exif_verified: Mapped[bool] = mapped_column(Boolean, default=False)
-    pickup_confirmed_at: Mapped[Optional[str]] = mapped_column(nullable=True)
+    exif_timestamp: Mapped[Optional[str]] = mapped_column(nullable=True)
+
+    # Причины отклонения / доработки / жалобы / дедупликация
+    rejection_reason: Mapped[Optional[str]] = mapped_column(nullable=True)
+    rework_comment: Mapped[Optional[str]] = mapped_column(nullable=True)
+    is_flagged: Mapped[bool] = mapped_column(Boolean, default=False)
+    flag_reason: Mapped[Optional[str]] = mapped_column(nullable=True)
+    confirmations_count: Mapped[int] = mapped_column(Integer, default=1)
+
+    created_at: Mapped[str] = mapped_column(default=utc_now_iso)
+    completed_at: Mapped[Optional[str]] = mapped_column(nullable=True)
 
     @validates("status")
     def validate_status(self, key, value):
-        assert value in ALLOWED_PROBLEM_STATUSES, error_404
+        if value not in ALLOWED_PROBLEM_STATUSES:
+            raise ValueError(f"Недопустимый статус заявки: {value}")
         return value
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    role: Mapped[str] = mapped_column(default="anonymous")
+    action: Mapped[str] = mapped_column()
+    entity_type: Mapped[str] = mapped_column(default="eco_problem")
+    entity_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    old_value: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    new_value: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    timestamp: Mapped[str] = mapped_column(default=utc_now_iso)
 
 
 class ProjectTask(Base):
@@ -153,103 +222,9 @@ class OrgInvitation(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"))
     status: Mapped[str] = mapped_column(default="pending")
 
-    @validates("status")
-    def validate_status(self, key, value):
-        assert value in ["pending", "accepted", "reject"], error_404
-        return value
 
-
-engine = create_engine("sqlite:///CompanyofVolonteer.db", echo=False)
-Base.metadata.create_all(engine)
+engine = create_engine(settings.DATABASE_URL, echo=False)
 Session = sessionmaker(autoflush=False, bind=engine)
-
-
-def migrate_db():
-    """Безопасная миграция существующей SQLite БД под новую схему."""
-    with engine.begin() as conn:
-        # Удаляем устаревшие таблицы
-        conn.execute(text("DROP TABLE IF EXISTS e_waste_requests"))
-        conn.execute(text("DROP TABLE IF EXISTS moderation_requests"))
-
-        # Добавляем недостающие колонки в accounts
-        acc_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(accounts)")).fetchall()}
-        for col, ddl in [
-            ("verified_hours", "FLOAT DEFAULT 0.0"),
-            ("earned_payout", "FLOAT DEFAULT 0.0"),
-            ("device_id", "TEXT"),
-        ]:
-            if col not in acc_cols:
-                conn.execute(text(f"ALTER TABLE accounts ADD COLUMN {col} {ddl}"))
-
-        # Мигрируем 6 старых ролей в 3 новых статуса
-        conn.execute(text("UPDATE accounts SET role = 'guest' WHERE role = 'basic user'"))
-        conn.execute(
-            text(
-                "UPDATE accounts SET role = 'executor' "
-                "WHERE role IN ('unverifed volunteer', 'verifed volunteer', 'trusted volunteer')"
-            )
-        )
-        conn.execute(
-            text(
-                "UPDATE accounts SET role = 'b2b_client' "
-                "WHERE role IN ('company manager', 'admin')"
-            )
-        )
-
-        # Добавляем недостающие колонки в eco_problems
-        prob_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(eco_problems)")).fetchall()}
-        new_prob_cols = [
-            ("after_photo_url", "TEXT"),
-            ("device_id", "TEXT"),
-            ("executor_id", "INTEGER"),
-            ("work_mode", "TEXT"),
-            ("payout_amount", "FLOAT DEFAULT 0.0"),
-            ("volunteer_hours", "FLOAT DEFAULT 0.0"),
-            ("payout_unlocked", "BOOLEAN DEFAULT 0"),
-            ("fractions", "TEXT"),
-            ("scale", "TEXT"),
-            ("scale_label", "TEXT"),
-            ("bags_120l", "INTEGER"),
-            ("gloves_pairs", "INTEGER"),
-            ("estimated_kg", "FLOAT DEFAULT 15.0"),
-            ("is_hazardous", "BOOLEAN DEFAULT 0"),
-            ("hazard_reason", "TEXT"),
-            ("carrier_slot", "TEXT"),
-            ("created_at", "TEXT"),
-            ("after_coordinates", "TEXT"),
-            ("after_timestamp", "TEXT"),
-            ("gps_distance_m", "FLOAT"),
-            ("exif_verified", "BOOLEAN DEFAULT 0"),
-            ("pickup_confirmed_at", "TEXT"),
-        ]
-        for col, ddl in new_prob_cols:
-            if col not in prob_cols:
-                conn.execute(text(f"ALTER TABLE eco_problems ADD COLUMN {col} {ddl}"))
-
-        # Мигрируем старые статусы проблем
-        conn.execute(text("UPDATE eco_problems SET status = 'available' WHERE status = 'open'"))
-        conn.execute(text("UPDATE eco_problems SET status = 'in_progress' WHERE status = 'in progress'"))
-        conn.execute(text("UPDATE eco_problems SET status = 'pickup_confirmed' WHERE status = 'resolved'"))
-        conn.execute(
-            text(
-                "UPDATE eco_problems SET carrier_slot = 'Слот #1 · ЭкоЛогистик (авто)' "
-                "WHERE status = 'available' AND carrier_slot IS NULL"
-            )
-        )
-
-        # Если в старой таблице author_id был NOT NULL, пересоздаем таблицу с nullable author_id
-        prob_info = conn.execute(text("PRAGMA table_info(eco_problems)")).fetchall()
-        author_col = next((r for r in prob_info if r[1] == "author_id"), None)
-        if author_col and author_col[3] == 1:
-            col_names = [r[1] for r in prob_info]
-            cols_csv = ", ".join(col_names)
-            conn.execute(text("ALTER TABLE eco_problems RENAME TO eco_problems_old"))
-            EcoProblem.__table__.create(bind=conn)
-            conn.execute(text(f"INSERT INTO eco_problems ({cols_csv}) SELECT {cols_csv} FROM eco_problems_old"))
-            conn.execute(text("DROP TABLE eco_problems_old"))
-
-
-migrate_db()
 
 
 def get_db():

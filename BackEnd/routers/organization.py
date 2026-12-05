@@ -35,7 +35,7 @@ def get_all_organizations(db: Session = Depends(get_db)):
 def invite_to_organization(
     org_id: int,
     user_id: int,
-    current_user: User = Depends(require_role(["b2b_client", "dispatcher"])),
+    current_user: User = Depends(require_role(["client", "coordinator", "admin"])),
     db: Session = Depends(get_db),
 ):
     new_invite = OrgInvitation(org_id=org_id, user_id=user_id, status="pending")

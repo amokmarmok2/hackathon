@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#059669" />
+    <title>EcoVolunteers — Верифицированный микро-клининг и ESG</title>
+
+    <link rel="manifest" href="/frontend/manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+      rel="stylesheet"
+      onerror="this.href='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'"
+    />
+    <link rel="stylesheet" href="/frontend/styles/app.css" />
+  </head>
+  <body>
+    <div id="offline-banner" class="offline-banner" role="status" aria-live="polite">
+      ⚠️ Вы находитесь в офлайн-режиме. Доступны только кэшированные данные.
+    </div>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <header>
+      <div class="logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+        </svg>
+        EcoVolunteers
+      </div>
+
+      <nav class="main-nav" aria-label="Основная навигация">
+        <button type="button" class="tab-btn active" onclick="window.EcoApp.openTab('map-tab', this)">
+          🗺 Карта
+        </button>
+        <button type="button" class="tab-btn" onclick="window.EcoApp.openTab('volunteers-tab', this)">
+          📋 Задачи
+        </button>
+        <button type="button" class="tab-btn" onclick="window.EcoApp.openTab('esg-tab', this)">
+          📊 ESG / Вклад
+        </button>
+      </nav>
+
+      <button type="button" class="btn btn-outline" aria-label="Открыть профиль и вход" onclick="window.EcoApp.toggleSidebar()">
+        Профиль / B2B
+      </button>
+    </header>
+
+    <main>
+      <!-- 1. КАРТА -->
+      <section id="map-tab" class="tab-content active" aria-label="Карта точек">
+        <div class="map-container">
+          <div id="map"></div>
+          <div id="city-stats" aria-live="polite">
+            🔥 <span id="stat-active">0</span> точек · 🚛
+            <span id="stat-picked">0</span> завершено · ♻️
+            <span id="stat-kg">0</span> кг (факт)
+          </div>
+
+          <input
+            type="file"
+            id="camera-quick-input"
+            accept="image/jpeg,image/png,image/webp"
+            capture="environment"
+            style="display: none"
+            onchange="window.EcoApp.handleQuickCameraSelect(this)"
+          />
+          <button type="button" class="btn map-overlay-btn" aria-label="Зафиксировать точку с фото" onclick="window.EcoApp.triggerCameraCapture()">
+            📸 Зафиксировать точку
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. ЗАДАЧИ -->
+      <section id="volunteers-tab" class="tab-content" aria-label="Задачи и слоты">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div>
+            <h2>Жизненный цикл заявок</h2>
+            <p style="font-size:14px;color:var(--text-muted);">
+              Фильтрация по статусу и району. Опасные отходы уходят в отдельный спецреестр.
+            </p>
+          </div>
+          <button type="button" class="btn" id="create-slot-btn" style="display:none" onclick="window.EcoApp.openSlotModal()">
+            + Слот перевозчика
+          </button>
+        </div>
+
+        <div class="filters-bar">
+          <select id="tasks-status-filter" aria-label="Фильтр по статусу" onchange="window.EcoApp.loadProblems()">
+            <option value="">Все статусы</option>
+            <option value="reported">reported (Зафиксирована)</option>
+            <option value="verified">verified (Проверена)</option>
+            <option value="assigned">assigned (Назначен слот)</option>
+            <option value="in_progress">in_progress (В работе)</option>
+            <option value="review_pending">review_pending (На проверке)</option>
+            <option value="rework">rework (На доработке)</option>
+            <option value="completed">completed (Завершена)</option>
+            <option value="hazardous">hazardous (Спецреестр)</option>
+            <option value="rejected">rejected (Отклонена)</option>
+          </select>
+          <select id="tasks-district-filter" aria-label="Фильтр по району" onchange="window.EcoApp.loadProblems()">
+            <option value="">Все районы</option>
+            <option value="Алмалинский">Алмалинский</option>
+            <option value="Бостандыкский">Бостандыкский</option>
+            <option value="Медеуский">Медеуский</option>
+            <option value="Центр">Центр</option>
+          </select>
+        </div>
+
+        <div class="grid-layout" id="problem-tasks-list"></div>
+      </section>
+
+      <!-- 3. ESG / ОТЧЕТНОСТЬ -->
+      <section id="esg-tab" class="tab-content" aria-label="ESG отчетность">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <h2>Верифицированная ESG-отчетность</h2>
+            <p style="font-size:14px;color:var(--text-muted);">
+              Учитываются только заявки со статусом <strong>completed</strong>. Фактический вес не подменяется оценкой.
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" onclick="window.EcoApp.downloadEsgCsv()">
+              📥 Скачать CSV
+            </button>
+            <button type="button" class="btn" onclick="window.EcoApp.downloadEsgPdf()">
+              📄 Скачать PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="filters-bar">
+          <input type="date" id="esg-date-from" aria-label="Дата с" onchange="window.EcoApp.loadEsgReport()" />
+          <input type="date" id="esg-date-to" aria-label="Дата по" onchange="window.EcoApp.loadEsgReport()" />
+          <select id="esg-district" aria-label="Район отчета" onchange="window.EcoApp.loadEsgReport()">
+            <option value="">Все районы</option>
+            <option value="Алмалинский">Алмалинский</option>
+            <option value="Бостандыкский">Бостандыкский</option>
+            <option value="Медеуский">Медеуский</option>
+            <option value="Центр">Центр</option>
+          </select>
+          <select id="esg-project" aria-label="Проект отчета" onchange="window.EcoApp.loadEsgReport()">
+            <option value="">Все проекты</option>
+            <option value="Пилот Алматы">Пилот Алматы</option>
+            <option value="Чистый Есентай">Чистый Есентай</option>
+          </select>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div style="font-size:13px;color:var(--text-muted);">Завершённых уборок</div>
+            <div class="val" id="esg-confirmed">0</div>
+          </div>
+          <div class="kpi-card">
+            <div style="font-size:13px;color:var(--text-muted);">Фактический вес</div>
+            <div class="val" id="esg-kg">не измерялось</div>
+          </div>
+          <div class="kpi-card">
+            <div style="font-size:13px;color:var(--text-muted);">Фактический объём</div>
+            <div class="val" id="esg-vol">не измерялось</div>
+          </div>
+          <div class="kpi-card">
+            <div style="font-size:13px;color:var(--text-muted);">Часы волонтёров</div>
+            <div class="val" id="esg-hours">0 ч</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;background:#f8fafc;">
+          <strong>Методика подсчёта:</strong>
+          <p id="esg-methodology" style="margin-top:6px;margin-bottom:0;"></p>
+        </div>
+
+        <h3 style="margin-bottom:10px;">Подтверждённые кейсы «До / После»</h3>
+        <div class="grid-layout" id="esg-cases-list"></div>
+      </section>
+    </main>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" aria-label="Панель профиля">
+      <button type="button" class="close-btn" style="align-self:flex-end;" aria-label="Закрыть панель" onclick="window.EcoApp.toggleSidebar()">✖</button>
+
+      <div id="login-section">
+        <h2>Вход в систему</h2>
+        <form class="auth-form" id="quick-phone-form">
+          <div class="form-group">
+            <label for="quick-phone-input">Быстрый вход по телефону</label>
+            <input type="tel" id="quick-phone-input" placeholder="+77001234567" required />
+          </div>
+          <button type="submit" class="btn">⚡ Войти по номеру</button>
+        </form>
+
+        <hr style="margin:18px 0;border:none;border-top:1px solid #e5e7eb;" />
+
+        <form class="auth-form" id="login-form">
+          <div class="form-group">
+            <label for="login-email">Email</label>
+            <input type="email" id="login-email" required />
+          </div>
+          <div class="form-group">
+            <label for="login-password">Пароль</label>
+            <input type="password" id="login-password" required />
+          </div>
+          <button type="submit" class="btn btn-outline">Войти по Email</button>
+          <button type="button" class="btn" style="background:transparent;color:var(--secondary);" onclick="window.EcoApp.switchAuth('register')">
+            Регистрация нового жителя
+          </button>
+        </form>
+      </div>
+
+      <div id="register-section" style="display:none">
+        <h2>Регистрация (Житель)</h2>
+        <p style="font-size:13px;color:var(--text-muted);">Повышение роли до Исполнителя или Координатора выполняется администратором.</p>
+        <form class="auth-form" id="register-form">
+          <div class="form-group">
+            <label for="reg-ns">ФИО</label>
+            <input type="text" id="reg-ns" required />
+          </div>
+          <div class="form-group">
+            <label for="reg-phone">Телефон (+7XXXXXXXXXX)</label>
+            <input type="tel" id="reg-phone" placeholder="+77001234567" required />
+          </div>
+          <div class="form-group">
+            <label for="reg-email">Email</label>
+            <input type="email" id="reg-email" required />
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Пароль (мин. 6 символов)</label>
+            <input type="password" id="reg-password" minlength="6" required />
+          </div>
+          <button type="submit" class="btn">Создать аккаунт</button>
+          <button type="button" class="btn" style="background:transparent;color:var(--secondary);" onclick="window.EcoApp.switchAuth('login')">
+            Уже есть аккаунт? Войти
+          </button>
+        </form>
+      </div>
+
+      <div id="profile-section" style="display:none">
+        <div style="text-align:center;margin-bottom:14px;">
+          <div id="profile-avatar-letter" style="width:60px;height:60px;border-radius:50%;background:var(--primary);color:#fff;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;">?</div>
+          <h2 id="profile-name">Имя</h2>
+          <span class="badge" id="profile-role" style="margin-top:6px;">Роль</span>
+        </div>
+        <div style="font-size:14px;padding:8px 0;border-bottom:1px solid #f3f4f6;"><strong>ID:</strong> #<span id="profile-id"></span></div>
+        <div style="font-size:14px;padding:8px 0;border-bottom:1px solid #f3f4f6;"><strong>Email:</strong> <span id="profile-email"></span></div>
+        <div style="font-size:14px;padding:8px 0;border-bottom:1px solid #f3f4f6;"><strong>Телефон:</strong> <span id="profile-phone"></span></div>
+        <div style="font-size:14px;padding:8px 0;border-bottom:1px solid #f3f4f6;">
+          <strong>Часы:</strong> <span id="profile-hours">0</span> ч · <strong>Выплаты:</strong> <span id="profile-payout">0</span> ₸
+        </div>
+        <div class="form-group" style="margin-top:12px;">
+          <label for="profile-bio">О себе</label>
+          <textarea id="profile-bio" rows="3"></textarea>
+          <button type="button" class="btn" onclick="window.EcoApp.saveBio()">Сохранить</button>
+        </div>
+        <button id="admin-panel-btn" type="button" class="btn" style="width:100%;margin-top:12px;background:#1f2937;display:none;" onclick="window.EcoApp.openAdminPanel()">
+          ⚙️ Управление ролями
+        </button>
+        <button type="button" class="btn btn-outline" style="width:100%;margin-top:10px;border-color:var(--danger);color:var(--danger);" onclick="window.EcoApp.logout()">
+          Выйти
+        </button>
+      </div>
+    </aside>
+
+    <!-- МОДАЛ: ФИКСАЦИЯ ТОЧКИ -->
+    <div class="modal" id="problem-modal" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+      <div class="modal-content">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 id="pm-title">📸 Фиксация точки</h3>
+          <button type="button" class="close-btn" aria-label="Закрыть окно" onclick="window.EcoApp.closeProblemModal()">✖</button>
+        </div>
+
+        <form id="problem-upload-form" class="auth-form">
+          <div class="form-group">
+            <label for="problem-file">Фото загрязнения (камера или галерея)</label>
+            <input type="file" id="problem-file" accept="image/jpeg,image/png,image/webp" onchange="window.EcoApp.onProblemFileChanged(this.files[0])" required />
+          </div>
+
+          <img id="problem-preview" alt="Предпросмотр фото" style="display:none;width:100%;max-height:180px;object-fit:cover;border-radius:10px;" />
+
+          <div class="form-group">
+            <label for="problem-location">Координаты (GPS или вручную на карте)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="text" id="problem-location" placeholder="43.238900, 76.889700" style="flex:1;" required />
+              <button type="button" class="btn btn-outline" aria-label="Определить GPS" onclick="window.EcoApp.getGeoLocation()">📍 GPS</button>
+              <button type="button" class="btn btn-secondary" onclick="window.EcoApp.pickLocationOnMap()">🗺 На карте</button>
+            </div>
+            <span id="geo-status" style="font-size:13px;color:var(--text-muted);"></span>
+          </div>
+
+          <div id="duplicate-warning" style="display:none;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:12px;"></div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <div class="form-group" style="flex:1;">
+              <label for="problem-district">Район</label>
+              <select id="problem-district">
+                <option value="Алмалинский">Алмалинский</option>
+                <option value="Бостандыкский">Бостандыкский</option>
+                <option value="Медеуский">Медеуский</option>
+                <option value="Центр">Центр</option>
+              </select>
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label for="problem-project">Проект</label>
+              <select id="problem-project">
+                <option value="Пилот Алматы">Пилот Алматы</option>
+                <option value="Чистый Есентай">Чистый Есентай</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="ai-loading" style="display:none;font-size:14px;color:var(--secondary);">
+            ⏳ Загрузка фото и расчёт сметы...
+          </div>
+
+          <div class="ai-result-box" id="ai-result">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>📋 Предварительная смета</strong>
+              <span id="ai-hazard-badge" class="badge badge-danger" style="display:none">⚠️ Опасные отходы</span>
+            </div>
+            <div style="font-size:14px;"><strong>Фракции:</strong> <span id="ai-fractions">—</span></div>
+            <div style="font-size:14px;"><strong>Масштаб:</strong> <span id="ai-scale">—</span></div>
+            <div style="font-size:14px;"><strong>Инвентарь:</strong> <span id="ai-inventory">—</span></div>
+            <div id="ai-advice" style="font-size:13px;color:var(--text-muted);"></div>
+          </div>
+
+          <button type="submit" class="btn" id="problem-submit-btn">Отправить заявку</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- МОДАЛ: ПРИВЯЗКА ГОСТЯ -->
+    <div class="modal" id="guest-bind-modal" role="dialog" aria-modal="true" style="z-index:3600;">
+      <div class="modal-content" style="width:420px;">
+        <h3 style="margin-bottom:8px;">🎉 Заявка принята!</h3>
+        <p style="font-size:14px;color:var(--text-muted);margin-bottom:12px;">
+          Привяжите номер телефона, чтобы получать уведомления и отслеживать статус вывоза.
+        </p>
+        <form id="guest-bind-form" class="auth-form">
+          <div class="form-group">
+            <label for="guest-bind-phone">Телефон (+7XXXXXXXXXX)</label>
+            <input type="tel" id="guest-bind-phone" placeholder="+77001234567" required />
+          </div>
+          <div class="form-group">
+            <label for="guest-bind-name">Имя (необязательно)</label>
+            <input type="text" id="guest-bind-name" />
+          </div>
+          <button type="submit" class="btn">⚡ Привязать в 1 клик</button>
+          <button type="button" class="btn btn-outline" onclick="document.getElementById('guest-bind-modal').style.display='none'">
+            Остаться анонимно
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- МОДАЛ: КАРТОЧКА ЗАЯВКИ И МАШИНА СОСТОЯНИЙ -->
+    <div class="modal" id="problem-detail-modal" role="dialog" aria-modal="true" aria-labelledby="pd-title" style="z-index:3200;">
+      <div class="modal-content" style="width:560px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 id="pd-title"></h3>
+          <button type="button" class="close-btn" aria-label="Закрыть карточку" onclick="window.EcoApp.closeProblemDetail()">✖</button>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
+          <span id="pd-status-badge" class="badge"></span>
+          <span id="pd-hazard-badge" class="badge badge-danger" style="display:none">⚠️ Опасные отходы</span>
+          <button type="button" class="btn btn-outline" style="margin-left:auto;padding:6px 10px;min-height:36px;font-size:12px;" onclick="window.EcoApp.flagCurrentProblem()">
+            🚩 Пожаловаться
+          </button>
+        </div>
+
+        <div id="pd-ba-wrap" style="display:none;margin-bottom:14px;">
+          <div class="ba-container">
+            <img id="ba-before-img" src="" alt="Фото До уборки" />
+            <div class="ba-after-wrap" id="ba-after-wrap">
+              <img id="ba-after-img" src="" alt="Фото После уборки" />
+            </div>
+            <span class="ba-label left">ДО</span>
+            <span class="ba-label right">ПОСЛЕ</span>
+            <div class="ba-divider" id="ba-divider"></div>
+          </div>
+          <input type="range" min="0" max="100" value="50" class="ba-range" aria-label="Сравнение До и После" oninput="window.EcoApp.updateBeforeAfterSlider(this.value)" />
+        </div>
+
+        <div id="pd-photo-wrap" style="display:none;margin-bottom:14px;">
+          <img id="pd-photo" src="" alt="Фото точки" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;" />
+        </div>
+
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:14px;margin-bottom:14px;display:flex;flex-direction:column;gap:6px;font-size:14px;">
+          <div><strong>Фракции:</strong> <span id="pd-fractions"></span></div>
+          <div><strong>Масштаб:</strong> <span id="pd-scale"></span></div>
+          <div><strong>Инвентарь:</strong> <span id="pd-inventory"></span></div>
+          <div><strong>Локация:</strong> <span id="pd-addr"></span></div>
+          <div><strong>Слот вывоза:</strong> <span id="pd-slot"></span></div>
+          <div><strong>Фактический замер:</strong> <span id="pd-actual"></span></div>
+        </div>
+
+        <div id="pd-comment-box" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px;margin-bottom:12px;font-size:14px;color:#991b1b;"></div>
+
+        <!-- 1. Координатор: Проверка reported -> verified / rejected -->
+        <div id="pd-verify-wrap" style="display:none;margin-bottom:12px;">
+          <input type="text" id="pd-reject-reason" placeholder="Причина (обязательна при отклонении)..." style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:10px;margin-bottom:8px;min-height:44px;" />
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn" style="flex:1;" onclick="window.EcoApp.verifyProblem(true)">✅ Подтвердить</button>
+            <button type="button" class="btn btn-danger" style="flex:1;" onclick="window.EcoApp.verifyProblem(false)">✖ Отклонить</button>
+          </div>
+        </div>
+
+        <!-- 2. Координатор: Назначение слота verified -> assigned -->
+        <div id="pd-assign-wrap" style="display:none;margin-bottom:12px;">
+          <label for="pd-slot-select" style="font-size:14px;font-weight:600;display:block;margin-bottom:6px;">Назначить слот перевозчика ТБО:</label>
+          <div style="display:flex;gap:8px;">
+            <select id="pd-slot-select" style="flex:1;padding:10px;border-radius:10px;border:1px solid #d1d5db;min-height:44px;"></select>
+            <button type="button" class="btn btn-secondary" onclick="window.EcoApp.assignSlotFromDetail()">🚛 Назначить</button>
+          </div>
+        </div>
+
+        <!-- 3. Исполнитель: Взять в работу assigned -> in_progress -->
+        <div id="pd-take-wrap" style="display:none;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button type="button" class="btn" style="flex:1;" onclick="window.EcoApp.takeProblemWork('paid')">
+            💼 Взять в работу (<span id="pd-payout-val"></span> ₸)
+          </button>
+          <button type="button" class="btn btn-secondary" style="flex:1;" onclick="window.EcoApp.takeProblemWork('volunteer')">
+            🤝 Я приду (<span id="pd-hours-val"></span> ч)
+          </button>
+        </div>
+
+        <!-- 4. Исполнитель: Загрузить фото После in_progress / rework -> review_pending -->
+        <div id="pd-after-upload-wrap" style="display:none;margin-bottom:12px;">
+          <input type="file" id="after-photo-input" accept="image/jpeg,image/png,image/webp" capture="environment" style="display:none;" onchange="window.EcoApp.submitAfterPhoto(this.files[0])" />
+          <button type="button" class="btn" style="width:100%;" onclick="document.getElementById('after-photo-input').click()">
+            📷 Загрузить фото «После» (GPS аудит)
+          </button>
+        </div>
+
+        <!-- 5. Координатор: Приемка review_pending -> completed / rework -->
+        <div id="pd-review-wrap" style="display:none;margin-bottom:12px;">
+          <div style="display:flex;gap:8px;margin-bottom:8px;">
+            <input type="number" step="0.1" id="pd-actual-weight" placeholder="Факт. вес (кг, опц.)" style="flex:1;padding:10px;border:1px solid #d1d5db;border-radius:10px;min-height:44px;" />
+            <input type="number" step="0.01" id="pd-actual-volume" placeholder="Факт. объём (м³, опц.)" style="flex:1;padding:10px;border:1px solid #d1d5db;border-radius:10px;min-height:44px;" />
+          </div>
+          <button type="button" class="btn" style="width:100%;margin-bottom:8px;" onclick="window.EcoApp.confirmCompleted()">
+            🚛 Подтвердить вывоз (completed)
+          </button>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="pd-rework-comment" placeholder="Комментарий на доработку..." style="flex:1;padding:10px;border:1px solid #d1d5db;border-radius:10px;min-height:44px;" />
+            <button type="button" class="btn btn-danger" onclick="window.EcoApp.sendToRework()">↩ На доработку</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛ: СОЗДАНИЕ СЛОТА ПЕРЕВОЗЧИКА -->
+    <div class="modal" id="slot-create-modal" role="dialog" aria-modal="true" style="z-index:3400;">
+      <div class="modal-content">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3>🚛 Новый слот перевозчика</h3>
+          <button type="button" class="close-btn" aria-label="Закрыть" onclick="window.EcoApp.closeSlotModal()">✖</button>
+        </div>
+        <form id="slot-create-form" class="auth-form">
+          <div class="form-group">
+            <label for="slot-carrier">Перевозчик</label>
+            <input type="text" id="slot-carrier" placeholder="ЭкоЛогистик #5" required />
+          </div>
+          <div class="form-group">
+            <label for="slot-window">Дата и окно вывоза</label>
+            <input type="text" id="slot-window" placeholder="Завтра 10:00–12:00" required />
+          </div>
+          <div class="form-group">
+            <label for="slot-district">Район</label>
+            <select id="slot-district">
+              <option value="Алмалинский">Алмалинский</option>
+              <option value="Бостандыкский">Бостандыкский</option>
+              <option value="Медеуский">Медеуский</option>
+              <option value="Центр">Центр</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="slot-capacity">Вместимость (точек)</label>
+            <input type="number" id="slot-capacity" min="1" max="100" value="6" required />
+          </div>
+          <button type="submit" class="btn">Создать слот</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- МОДАЛ: АДМИН-ПАНЕЛЬ -->
+    <div class="modal" id="admin-panel-modal" role="dialog" aria-modal="true" style="z-index:3500;">
+      <div class="modal-content" style="width:620px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3>⚙️ Управление ролями</h3>
+          <button type="button" class="close-btn" aria-label="Закрыть" onclick="window.EcoApp.closeAdminPanel()">✖</button>
+        </div>
+        <input id="admin-search" aria-label="Поиск пользователей" placeholder="Поиск по имени или email..." oninput="window.EcoApp.filterAdminUsers()"
+          style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:10px;margin-bottom:12px;min-height:44px;" />
+        <div id="admin-users-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script src="/frontend/config.js"></script>
+    <script src="/frontend/js/api.js"></script>
+    <script src="/frontend/js/map.js"></script>
+    <script src="/frontend/js/app.js"></script>
+  </body>
+</html>

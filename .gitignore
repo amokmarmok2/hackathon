@@ -4,5 +4,8 @@ __pycache__/
 .venv/
 venv/
 .env
+BackEnd/.env
+BackEnd/uploads/
+backups/
 .DS_Store
 

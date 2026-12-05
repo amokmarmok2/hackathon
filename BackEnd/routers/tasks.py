@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/tasks", tags=["Tasks & Teams"])
 @router.post("", response_model=checking.TaskResponse, status_code=status.HTTP_201_CREATED)
 def create_task(
     task_in: checking.TaskCreate,
-    current_user: User = Depends(require_role(["executor", "b2b_client", "dispatcher"])),
+    current_user: User = Depends(require_role(["executor", "coordinator", "client", "admin"])),
     db: Session = Depends(get_db),
 ):
     new_task = ProjectTask(
@@ -46,7 +46,7 @@ def get_teams_for_task(project_id: int, db: Session = Depends(get_db)):
 def create_team(
     project_id: int,
     team_in: checking.TeamCreate,
-    current_user: User = Depends(require_role(["executor", "b2b_client", "dispatcher"])),
+    current_user: User = Depends(require_role(["executor", "coordinator", "client", "admin"])),
     db: Session = Depends(get_db),
 ):
     task = db.query(ProjectTask).filter(ProjectTask.id == project_id).first()
@@ -106,7 +106,7 @@ def remove_team_member(
     if not team:
         raise HTTPException(status_code=404, detail="Команда не найдена")
 
-    if current_user.id != user_id and current_user.id != team.leader_id and current_user.role not in ("b2b_client", "dispatcher"):
+    if current_user.id != user_id and current_user.id != team.leader_id and current_user.role not in ("coordinator", "admin"):
         raise HTTPException(status_code=403, detail="У вас нет прав для удаления этого пользователя")
 
     member = db.query(TeamMember).filter(TeamMember.team_id == team_id, TeamMember.user_id == user_id).first()
