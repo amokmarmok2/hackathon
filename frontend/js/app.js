@@ -818,16 +818,16 @@ window.EcoApp = (() => {
     const container = document.getElementById("leaf-backdrop");
     if (!container || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const colors = ["#1b5e3f", "#4a5d47", "#6b705c", "#3f5741"];
-    const count = 10;
+    const count = 14;
     for (let i = 0; i < count; i++) {
       const wrap = document.createElement("div");
       wrap.className = "leaf-particle";
-      const size = 14 + (i % 4) * 4;
-      const left = ((i * 11 + 5) % 94) + "%";
-      const duration = 20 + (i % 5) * 4;
-      const delay = -(i * 2.7);
-      const sway = (i % 2 === 0 ? 1 : -1) * (18 + (i % 3) * 10);
-      const opacity = (0.08 + (i % 3) * 0.025).toFixed(3);
+      const size = 26 + (i % 4) * 6;
+      const left = ((i * 7 + 4) % 94) + "%";
+      const duration = 18 + (i % 5) * 4;
+      const delay = -(i * 2.3);
+      const sway = (i % 2 === 0 ? 1 : -1) * (22 + (i % 3) * 12);
+      const opacity = (0.16 + (i % 3) * 0.035).toFixed(3);
       const color = colors[i % colors.length];
 
       wrap.style.left = left;
