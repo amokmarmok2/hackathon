@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/frontend/styles/app.css" />
   </head>
   <body>
+    <div id="leaf-backdrop" aria-hidden="true"></div>
     <div id="offline-banner" class="offline-banner" role="status" aria-live="polite">
       ⚠️ Вы находитесь в офлайн-режиме. Доступны только кэшированные данные.
     </div>
@@ -193,7 +194,7 @@
           <h3 id="legal-title"></h3>
           <button type="button" class="close-btn" aria-label="Закрыть" onclick="window.EcoApp.closeLegalModal()">✖</button>
         </div>
-        <p id="legal-body" style="font-size:14px;color:var(--text-secondary);line-height:1.6;"></p>
+        <div id="legal-body" class="legal-doc"></div>
       </div>
     </div>
 

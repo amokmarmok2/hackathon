@@ -31,6 +31,63 @@ body {
   overflow-x: hidden;
 }
 
+/* Subtle falling leaves backdrop */
+#leaf-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.leaf-particle {
+  position: absolute;
+  top: -40px;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: leaf-fall linear infinite;
+}
+
+@keyframes leaf-fall {
+  0% {
+    transform: translate3d(0, -30px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--leaf-opacity, 0.11);
+  }
+  50% {
+    transform: translate3d(var(--leaf-sway, 24px), 52vh, 0) rotate(140deg);
+  }
+  90% {
+    opacity: var(--leaf-opacity, 0.11);
+  }
+  100% {
+    transform: translate3d(calc(var(--leaf-sway, 24px) * -0.5), 106vh, 0) rotate(280deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #leaf-backdrop {
+    display: none;
+  }
+}
+
+.legal-doc h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 14px 0 6px;
+  color: var(--text-main);
+}
+
+.legal-doc p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  line-height: 1.55;
+}
+
 .mono {
   font-family: "IBM Plex Mono", monospace;
   font-variant-numeric: tabular-nums;
@@ -190,6 +247,8 @@ nav.main-nav {
 }
 
 main {
+  position: relative;
+  z-index: 1;
   padding: 20px 28px;
   max-width: 1400px;
   margin: 0 auto;
@@ -620,6 +679,8 @@ main {
 
 /* FOOTER (Data Policy & Offer) */
 footer.site-footer {
+  position: relative;
+  z-index: 1;
   border-top: 1px solid var(--border);
   background: var(--bg-surface);
   padding: 14px 28px;
