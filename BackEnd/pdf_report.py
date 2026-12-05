@@ -99,3 +99,4 @@ def build_esg_pdf(report: dict, filters: dict) -> bytes:
         f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
     )
     return bytes(pdf)
+

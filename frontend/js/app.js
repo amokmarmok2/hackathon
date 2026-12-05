@@ -918,3 +918,4 @@ window.EcoApp = (() => {
 })();
 
 document.addEventListener("DOMContentLoaded", () => window.EcoApp.init());
+

@@ -35,3 +35,4 @@ async def send_notification_async(to_emails: Iterable[str], subject: str, body: 
     if not recipients or not settings.SMTP_USER or not settings.SMTP_APP_PASSWORD:
         return
     await asyncio.to_thread(_send_sync, recipients, subject, body)
+

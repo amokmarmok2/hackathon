@@ -26,3 +26,4 @@ def write_audit_log(
         timestamp=utc_now_iso(),
     )
     db.add(entry)
+

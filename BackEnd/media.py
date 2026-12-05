@@ -76,3 +76,4 @@ def serve_photo(filename: str):
     if target.parent != settings.UPLOAD_DIR.resolve() or not target.is_file():
         raise HTTPException(status_code=404, detail="Файл не найден")
     return FileResponse(target)
+

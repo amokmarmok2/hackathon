@@ -24,3 +24,4 @@ echo "[3/3] Starting FastAPI backend on http://127.0.0.1:8000 ..."
 trap "kill $FRONT_PID 2>/dev/null || true" EXIT
 cd "$ROOT_DIR/BackEnd"
 exec "$PY_BIN" -m uvicorn API:app --host 0.0.0.0 --port 8000
+

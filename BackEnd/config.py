@@ -37,3 +37,4 @@ if not settings.JWT_SECRET_KEY:
     raise RuntimeError("JWT_SECRET_KEY is not set. Configure BackEnd/.env from .env.example.")
 
 settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+

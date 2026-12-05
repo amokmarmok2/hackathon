@@ -125,3 +125,4 @@ window.EcoMap = (() => {
 
   return { init, resize, renderMarkers, closePopups, enableManualPick, STATUS_META };
 })();
+

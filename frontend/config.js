@@ -5,3 +5,4 @@ window.ECO_CONFIG = {
       ? "http://localhost:8000/api"
       : `${window.location.protocol}//${window.location.hostname}:8000/api`),
 };
+

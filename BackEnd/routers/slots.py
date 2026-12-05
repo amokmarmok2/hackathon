@@ -67,3 +67,4 @@ def close_slot(
     db.commit()
     db.refresh(slot)
     return slot
+

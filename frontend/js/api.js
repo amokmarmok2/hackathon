@@ -55,3 +55,4 @@ window.EcoAPI = (() => {
 
   return { request, uploadMediaFile, resolveMediaUrl, getBase };
 })();
+
