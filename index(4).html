@@ -15,6 +15,11 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <link
+      href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+      rel="stylesheet"
+      onerror="this.href='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'"
+    />
 
     <style>
       :root {
@@ -658,18 +663,10 @@
     </header>
 
     <main>
-      <!-- 1. КАРТА (100% без внешних API и CDN) -->
+      <!-- 1. КАРТА (MapLibre GL JS + OpenFreeMap) -->
       <section id="map-tab" class="tab-content active">
         <div class="map-container">
-          <div id="map" style="position:relative;width:100%;height:100%;background:#eef2f0;overflow:hidden;touch-action:none;">
-            <canvas id="local-map-canvas" style="display:block;width:100%;height:100%;cursor:grab;"></canvas>
-            <div id="map-popup" style="display:none;position:absolute;z-index:950;background:#fff;border-radius:12px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,0.18);min-width:190px;max-width:240px;transform:translate(-50%,-115%);border:1px solid #e5e7eb;"></div>
-            <div style="position:absolute;right:14px;bottom:84px;z-index:920;display:flex;flex-direction:column;gap:6px;">
-              <button type="button" onclick="map && map.zoomIn()" style="width:38px;height:38px;border-radius:10px;border:1px solid #d1d5db;background:#fff;font-size:18px;font-weight:700;cursor:pointer;box-shadow:var(--shadow-sm);">+</button>
-              <button type="button" onclick="map && map.zoomOut()" style="width:38px;height:38px;border-radius:10px;border:1px solid #d1d5db;background:#fff;font-size:18px;font-weight:700;cursor:pointer;box-shadow:var(--shadow-sm);">−</button>
-              <button type="button" onclick="map && map.resetCenter()" title="Центр Алматы" style="width:38px;height:38px;border-radius:10px;border:1px solid #d1d5db;background:#fff;font-size:16px;cursor:pointer;box-shadow:var(--shadow-sm);">🎯</button>
-            </div>
-          </div>
+          <div id="map" style="width:100%;height:100%;"></div>
           <div id="city-stats">
             🔥 <span id="stat-active">0</span> точек · 🚛
             <span id="stat-picked">0</span> вывезено · ♻️
@@ -1244,9 +1241,11 @@
       </div>
     </div>
 
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
       const API_URL = "http://localhost:8000/api";
       let map = null;
+      let mapMarkers = [];
       let problemsCache = {};
       let carrierSlots = [];
       let currentAIResult = null;
@@ -1318,7 +1317,7 @@
         if (btnElement) btnElement.classList.add("active");
 
         if (tabId === "map-tab" && map) {
-          setTimeout(() => map.invalidateSize(), 120);
+          setTimeout(() => map.resize(), 120);
         }
         if (tabId === "volunteers-tab") {
           loadProblems();
@@ -1329,307 +1328,48 @@
         }
       }
 
-      // ─── АВТОНОМНАЯ КАРТА АЛМАТЫ (БЕЗ ВНЕШНИХ API И CDN) ───
-      class LocalAlmatyMap {
-        constructor(canvasId, popupId) {
-          this.canvas = document.getElementById(canvasId);
-          this.ctx = this.canvas.getContext("2d");
-          this.popup = document.getElementById(popupId);
-          this.centerLat = 43.2389;
-          this.centerLng = 76.8897;
-          this.zoom = 12.6;
-          this.markers = [];
-          this.selectedMarker = null;
-          this.dragging = false;
-          this.dragMoved = false;
-          this.lastX = 0;
-          this.lastY = 0;
-
-          this._bindEvents();
-          this.invalidateSize();
-        }
-
-        project(lat, lng) {
-          const scale = 256 * Math.pow(2, this.zoom);
-          const x = ((lng + 180) / 360) * scale;
-          const sinLat = Math.sin((lat * Math.PI) / 180);
-          const y =
-            (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
-          return { x, y };
-        }
-
-        latLngToScreen(lat, lng) {
-          const c = this.project(this.centerLat, this.centerLng);
-          const p = this.project(lat, lng);
-          const w = this.canvas.clientWidth;
-          const h = this.canvas.clientHeight;
-          return { x: w / 2 + (p.x - c.x), y: h / 2 + (p.y - c.y) };
-        }
-
-        panByPixels(dx, dy) {
-          const scale = 256 * Math.pow(2, this.zoom);
-          const c = this.project(this.centerLat, this.centerLng);
-          const nx = c.x - dx;
-          const ny = c.y - dy;
-          this.centerLng = (nx / scale) * 360 - 180;
-          const n = Math.PI - (2 * Math.PI * ny) / scale;
-          this.centerLat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
-          this.render();
-        }
-
-        zoomIn() {
-          this.zoom = Math.min(17, this.zoom + 0.6);
-          this.render();
-        }
-
-        zoomOut() {
-          this.zoom = Math.max(10, this.zoom - 0.6);
-          this.render();
-        }
-
-        resetCenter() {
-          this.centerLat = 43.2389;
-          this.centerLng = 76.8897;
-          this.zoom = 12.6;
-          this.closePopup();
-          this.render();
-        }
-
-        clearMarkers() {
-          this.markers = [];
-          this.selectedMarker = null;
-          this.closePopup();
-          this.render();
-        }
-
-        addMarker(prob, lat, lng, color, statusText) {
-          this.markers.push({ prob, lat, lng, color, statusText });
-        }
-
-        closePopup() {
-          if (this.popup) this.popup.style.display = "none";
-          this.selectedMarker = null;
-        }
-
-        openPopupFor(m) {
-          this.selectedMarker = m;
-          const pt = this.latLngToScreen(m.lat, m.lng);
-          this.popup.style.left = `${pt.x}px`;
-          this.popup.style.top = `${pt.y}px`;
-          this.popup.innerHTML = `
-            <div style="text-align:center;">
-              <strong>Точка #${m.prob.id}</strong><br>
-              <span style="font-size:12px;color:#4b5563;">${escHtml(m.prob.fractions || m.prob.trash_type || "ТБО")}</span><br>
-              <span style="font-size:11px;font-weight:600;color:${m.color};">${escHtml(m.statusText)}</span><br>
-              <button onclick="openProblemDetail(${m.prob.id})"
-                style="margin-top:8px;background:#10b981;color:#fff;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;width:100%;">
-                Открыть карточку
-              </button>
-            </div>`;
-          this.popup.style.display = "block";
-        }
-
-        invalidateSize() {
-          const parent = this.canvas.parentElement;
-          if (!parent) return;
-          const dpr = window.devicePixelRatio || 1;
-          const w = parent.clientWidth || 320;
-          const h = parent.clientHeight || 420;
-          this.canvas.width = w * dpr;
-          this.canvas.height = h * dpr;
-          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          this.render();
-        }
-
-        _bindEvents() {
-          this.canvas.addEventListener("pointerdown", (e) => {
-            this.dragging = true;
-            this.dragMoved = false;
-            this.lastX = e.clientX;
-            this.lastY = e.clientY;
-            this.canvas.style.cursor = "grabbing";
-          });
-
-          window.addEventListener("pointermove", (e) => {
-            if (!this.dragging) return;
-            const dx = e.clientX - this.lastX;
-            const dy = e.clientY - this.lastY;
-            if (Math.abs(dx) > 2 || Math.abs(dy) > 2) this.dragMoved = true;
-            this.lastX = e.clientX;
-            this.lastY = e.clientY;
-            this.panByPixels(dx, dy);
-          });
-
-          window.addEventListener("pointerup", () => {
-            this.dragging = false;
-            this.canvas.style.cursor = "grab";
-          });
-
-          this.canvas.addEventListener("click", (e) => {
-            if (this.dragMoved) return;
-            const rect = this.canvas.getBoundingClientRect();
-            const cx = e.clientX - rect.left;
-            const cy = e.clientY - rect.top;
-            let hit = null;
-            for (let i = this.markers.length - 1; i >= 0; i--) {
-              const m = this.markers[i];
-              const pt = this.latLngToScreen(m.lat, m.lng);
-              if (Math.hypot(pt.x - cx, pt.y - cy) <= 16) {
-                hit = m;
-                break;
-              }
-            }
-            if (hit) this.openPopupFor(hit);
-            else this.closePopup();
-          });
-
-          this.canvas.addEventListener(
-            "wheel",
-            (e) => {
-              e.preventDefault();
-              if (e.deltaY < 0) this.zoomIn();
-              else this.zoomOut();
-            },
-            { passive: false }
-          );
-        }
-
-        _drawPoly(coords, fill, stroke = null, width = 1) {
-          const ctx = this.ctx;
-          ctx.beginPath();
-          coords.forEach(([lat, lng], idx) => {
-            const pt = this.latLngToScreen(lat, lng);
-            if (idx === 0) ctx.moveTo(pt.x, pt.y);
-            else ctx.lineTo(pt.x, pt.y);
-          });
-          ctx.closePath();
-          if (fill) {
-            ctx.fillStyle = fill;
-            ctx.fill();
-          }
-          if (stroke) {
-            ctx.strokeStyle = stroke;
-            ctx.lineWidth = width;
-            ctx.stroke();
-          }
-        }
-
-        _drawLine(coords, color, width, label = null) {
-          const ctx = this.ctx;
-          ctx.beginPath();
-          coords.forEach(([lat, lng], idx) => {
-            const pt = this.latLngToScreen(lat, lng);
-            if (idx === 0) ctx.moveTo(pt.x, pt.y);
-            else ctx.lineTo(pt.x, pt.y);
-          });
-          ctx.strokeStyle = color;
-          ctx.lineWidth = width;
-          ctx.lineCap = "round";
-          ctx.stroke();
-
-          if (label && coords.length >= 2) {
-            const mid = coords[Math.floor(coords.length / 2)];
-            const pt = this.latLngToScreen(mid[0], mid[1]);
-            ctx.fillStyle = "#475569";
-            ctx.font = "600 11px Inter, sans-serif";
-            ctx.fillText(label, pt.x + 4, pt.y - 4);
-          }
-        }
-
-        render() {
-          const ctx = this.ctx;
-          const w = this.canvas.clientWidth;
-          const h = this.canvas.clientHeight;
-          if (!w || !h) return;
-
-          // Фон карты
-          ctx.fillStyle = "#eef3f0";
-          ctx.fillRect(0, 0, w, h);
-
-          // Координатная сетка кварталов
-          ctx.strokeStyle = "#e2e8e4";
-          ctx.lineWidth = 1;
-          for (let lat = 43.15; lat <= 43.35; lat += 0.01) {
-            const p1 = this.latLngToScreen(lat, 76.75);
-            const p2 = this.latLngToScreen(lat, 77.05);
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.stroke();
-          }
-          for (let lng = 76.75; lng <= 77.05; lng += 0.015) {
-            const p1 = this.latLngToScreen(43.15, lng);
-            const p2 = this.latLngToScreen(43.35, lng);
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.stroke();
-          }
-
-          // Парки и зеленые зоны Алматы
-          this._drawPoly([[43.192, 76.872], [43.198, 76.872], [43.198, 76.885], [43.192, 76.885]], "#ccebd4");
-          this._drawPoly([[43.221, 76.909], [43.229, 76.909], [43.229, 76.921], [43.221, 76.921]], "#ccebd4");
-          this._drawPoly([[43.256, 76.950], [43.261, 76.950], [43.261, 76.959], [43.256, 76.959]], "#ccebd4");
-          this._drawPoly([[43.258, 76.966], [43.268, 76.966], [43.268, 76.982], [43.258, 76.982]], "#ccebd4");
-          this._drawPoly([[43.228, 76.970], [43.237, 76.970], [43.237, 76.984], [43.228, 76.984]], "#d7eed8");
-
-          // Реки Есентай (Весновка) и Малая Алматинка
-          this._drawLine([[43.195, 76.925], [43.235, 76.922], [43.275, 76.918]], "#93c5fd", 4);
-          this._drawLine([[43.190, 76.968], [43.245, 76.964], [43.290, 76.955]], "#93c5fd", 4);
-
-          // Основные проспекты и улицы Алматы
-          this._drawLine([[43.204, 76.845], [43.218, 76.905], [43.226, 76.965]], "#ffffff", 6, "пр. Аль-Фараби");
-          this._drawLine([[43.239, 76.830], [43.240, 76.915], [43.241, 76.975]], "#ffffff", 6, "пр. Абая");
-          this._drawLine([[43.253, 76.820], [43.254, 76.915], [43.255, 76.975]], "#ffffff", 5, "ул. Толе би");
-          this._drawLine([[43.269, 76.825], [43.270, 76.915], [43.271, 76.975]], "#ffffff", 6, "пр. Райымбека");
-          this._drawLine([[43.205, 76.962], [43.245, 76.958], [43.280, 76.952]], "#ffffff", 5, "пр. Достык");
-          this._drawLine([[43.215, 76.946], [43.255, 76.944], [43.285, 76.940]], "#ffffff", 5, "пр. Назарбаева");
-          this._drawLine([[43.215, 76.932], [43.255, 76.931], [43.285, 76.929]], "#ffffff", 5, "пр. Сейфуллина");
-          this._drawLine([[43.210, 76.891], [43.255, 76.890], [43.280, 76.889]], "#ffffff", 5, "ул. Розыбакиева");
-          this._drawLine([[43.205, 76.855], [43.255, 76.854], [43.285, 76.852]], "#ffffff", 5, "ул. Саина");
-
-          // Маркеры точек загрязнения
-          this.markers.forEach((m) => {
-            const pt = this.latLngToScreen(m.lat, m.lng);
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(0,0,0,0.14)";
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
-            ctx.fillStyle = m.color;
-            ctx.fill();
-            ctx.lineWidth = 2.5;
-            ctx.strokeStyle = "#ffffff";
-            ctx.stroke();
-
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "700 9px Inter, sans-serif";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(String(m.prob.id), pt.x, pt.y + 0.5);
-          });
-          ctx.textAlign = "left";
-          ctx.textBaseline = "alphabetic";
-
-          // Обновляем позицию открытого попапа при перетаскивании/зуме
-          if (this.selectedMarker && this.popup.style.display === "block") {
-            const pt = this.latLngToScreen(this.selectedMarker.lat, this.selectedMarker.lng);
-            this.popup.style.left = `${pt.x}px`;
-            this.popup.style.top = `${pt.y}px`;
-          }
-        }
-      }
-
+      // ─── КАРТА: MapLibre GL JS + OpenFreeMap (без API-ключей) ───
       function initMap() {
-        map = new LocalAlmatyMap("local-map-canvas", "map-popup");
+        if (typeof maplibregl === "undefined") {
+          document.getElementById("map").innerHTML =
+            '<div style="padding:30px;text-align:center;color:#6b7280;">Не удалось загрузить MapLibre GL JS. Проверьте подключение к интернету.</div>';
+          return;
+        }
+
+        let switchedToFallback = false;
+        map = new maplibregl.Map({
+          container: "map",
+          style: "https://tiles.openfreemap.org/styles/liberty",
+          center: [76.8897, 43.2389],
+          zoom: 12.5,
+          attributionControl: false,
+        });
+
+        map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+
+        map.on("error", () => {
+          if (!switchedToFallback) {
+            switchedToFallback = true;
+            map.setStyle({
+              version: 8,
+              sources: {
+                osm: {
+                  type: "raster",
+                  tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+                  tileSize: 256,
+                },
+              },
+              layers: [{ id: "osm", type: "raster", source: "osm" }],
+            });
+          }
+        });
+
         const mapEl = document.getElementById("map");
         if (window.ResizeObserver) {
-          new ResizeObserver(() => map && map.invalidateSize()).observe(mapEl);
+          new ResizeObserver(() => map && map.resize()).observe(mapEl);
         }
-        window.addEventListener("load", () => map && map.invalidateSize());
-        setTimeout(() => map && map.invalidateSize(), 150);
+        window.addEventListener("load", () => map && map.resize());
+        setTimeout(() => map && map.resize(), 200);
 
         loadCarrierSlots();
         loadProblems();
@@ -1669,7 +1409,8 @@
           if (!res.ok) return;
           const problems = await res.json();
           problemsCache = {};
-          if (map) map.clearMarkers();
+          mapMarkers.forEach((m) => m.remove());
+          mapMarkers = [];
 
           let activeCount = 0;
           let pickedCount = 0;
@@ -1684,15 +1425,40 @@
               activeCount++;
             }
 
-            if (map) {
+            if (map && typeof maplibregl !== "undefined") {
               const parts = (prob.coordinates || "").split(",").map((x) => parseFloat(x.trim()));
               if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
                 const st = STATUS_LABELS[prob.status] || STATUS_LABELS.available;
-                map.addMarker(prob, parts[0], parts[1], st.color, st.text);
+                const el = document.createElement("div");
+                el.style.cssText = `
+                  width: 24px; height: 24px; border-radius: 50%;
+                  background: ${st.color}; border: 2.5px solid #ffffff;
+                  color: #ffffff; font-size: 10px; font-weight: 700;
+                  display: flex; align-items: center; justify-content: center;
+                  box-shadow: 0 2px 6px rgba(0,0,0,0.3); cursor: pointer;
+                `;
+                el.textContent = String(prob.id);
+
+                const popup = new maplibregl.Popup({ offset: 14 }).setHTML(`
+                  <div style="min-width:170px;text-align:center;font-family:Inter,sans-serif;">
+                    <strong>Точка #${prob.id}</strong><br>
+                    <span style="font-size:12px;color:#4b5563;">${escHtml(prob.fractions || prob.trash_type || "ТБО")}</span><br>
+                    <span style="font-size:11px;font-weight:600;color:${st.color};">${st.text}</span><br>
+                    <button onclick="openProblemDetail(${prob.id})"
+                      style="margin-top:8px;background:#10b981;color:#fff;border:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;width:100%;">
+                      Открыть карточку
+                    </button>
+                  </div>
+                `);
+
+                const marker = new maplibregl.Marker({ element: el })
+                  .setLngLat([parts[1], parts[0]])
+                  .setPopup(popup)
+                  .addTo(map);
+                mapMarkers.push(marker);
               }
             }
           });
-          if (map) map.render();
 
           document.getElementById("stat-active").textContent = activeCount;
           document.getElementById("stat-picked").textContent = pickedCount;
@@ -1921,7 +1687,7 @@
         const p = problemsCache[probId];
         if (!p) return;
         currentProblemId = probId;
-        if (map) map.closePopup();
+        mapMarkers.forEach((m) => m.getPopup()?.remove());
 
         const st = STATUS_LABELS[p.status] || STATUS_LABELS.available;
         document.getElementById("pd-title").textContent = `Точка #${p.id}`;
