@@ -9,7 +9,7 @@ seed:
 	cd BackEnd && $(PY) seed.py
 
 run:
-	./start.sh
+	cd BackEnd && $(PY) -m uvicorn API:app --host 0.0.0.0 --port 8000 --reload
 
 backup:
 	mkdir -p backups
