@@ -186,6 +186,23 @@
 
       <div id="login-section">
         <h2>Вход в систему</h2>
+        <form class="auth-form" id="quick-email-form">
+          <div class="form-group">
+            <label for="quick-email-input">Быстрый вход / регистрация по почте</label>
+            <input type="email" id="quick-email-input" placeholder="name@example.com" required />
+          </div>
+          <div id="quick-email-code-wrap" style="display:none;flex-direction:column;gap:8px;">
+            <div class="form-group">
+              <label for="quick-email-code">Код из письма (6 цифр)</label>
+              <input type="text" id="quick-email-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456" />
+            </div>
+            <button type="button" class="btn" onclick="window.EcoApp.verifyQuickEmail()">✅ Подтвердить и войти</button>
+          </div>
+          <button type="submit" class="btn" id="quick-email-send-btn">✉️ Получить код на почту</button>
+        </form>
+
+        <hr style="margin:18px 0;border:none;border-top:1px solid #e5e7eb;" />
+
         <form class="auth-form" id="login-form">
           <div class="form-group">
             <label for="login-email">Email</label>
@@ -195,9 +212,9 @@
             <label for="login-password">Пароль</label>
             <input type="password" id="login-password" required />
           </div>
-          <button type="submit" class="btn">Войти по Email</button>
+          <button type="submit" class="btn btn-outline">Войти по паролю</button>
           <button type="button" class="btn" style="background:transparent;color:var(--secondary);" onclick="window.EcoApp.switchAuth('register')">
-            Регистрация нового жителя
+            Регистрация с паролем
           </button>
         </form>
       </div>

@@ -22,6 +22,17 @@ class UserCreate(BaseModel):
     device_id: Optional[str] = None
 
 
+class QuickEmailRequest(BaseModel):
+    Email: EmailStr
+
+
+class QuickEmailVerify(BaseModel):
+    Email: EmailStr
+    code: str = Field(pattern=r"^\d{6}$")
+    NS: Optional[str] = None
+    device_id: Optional[str] = None
+
+
 class UserUpdate(BaseModel):
     NS: Optional[str] = Field(None, pattern=r"^[a-zA-Zа-яА-ЯёЁәіңғүұқөһӘІҢҒҮҰҚӨҺ\s-]{2,100}$")
     BIO: Optional[str] = None

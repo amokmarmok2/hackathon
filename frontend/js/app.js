@@ -706,6 +706,25 @@ window.EcoApp = (() => {
     }
   }
 
+  async function verifyQuickEmail() {
+    const email = document.getElementById("quick-email-input").value.trim();
+    const code = document.getElementById("quick-email-code").value.trim();
+    if (!email || !/^\d{6}$/.test(code)) {
+      return showToast("Введите 6-значный код из письма", "error");
+    }
+    try {
+      await request("/auth/quick-email/verify", {
+        method: "POST",
+        body: JSON.stringify({ Email: email, code, device_id: getDeviceId() }),
+      });
+      document.getElementById("quick-email-code-wrap").style.display = "none";
+      await checkAuthStatus();
+      showToast("✅ Вход по почте выполнен", "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
   async function logout() {
     await request("/auth/logout", { method: "POST" }).catch(() => {});
     await checkAuthStatus();
@@ -779,6 +798,28 @@ window.EcoApp = (() => {
       }
     });
 
+    document.getElementById("quick-email-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("quick-email-input").value.trim();
+      if (!email) return;
+      try {
+        const res = await request("/auth/quick-email/request", {
+          method: "POST",
+          body: JSON.stringify({ Email: email }),
+        });
+        document.getElementById("quick-email-code-wrap").style.display = "flex";
+        document.getElementById("quick-email-send-btn").textContent = "🔄 Отправить код повторно";
+        if (res.dev_mode && res.dev_code) {
+          document.getElementById("quick-email-code").value = res.dev_code;
+          showToast(`Dev-режим (SMTP не задан): код ${res.dev_code}`, "success");
+        } else {
+          showToast("Код отправлен на вашу почту!", "success");
+        }
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const fd = new URLSearchParams();
@@ -845,6 +886,7 @@ window.EcoApp = (() => {
     openTab,
     toggleSidebar,
     switchAuth,
+    verifyQuickEmail,
     logout,
     saveBio,
     loadProblems,
