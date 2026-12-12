@@ -3,29 +3,129 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>500 | Ошибка сервера · EcoVolunteers</title>
+    <meta name="theme-color" content="#193741" />
+    <title>500 | Ошибка сервера</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/frontend/styles/app.css" />
   </head>
-  <body>
-    <header class="command-header">
-      <div class="logo">
-        <span class="brand-name">ECOVOLUNTEERS</span>
+  <body class="error-body">
+    <header class="error-top-bar">
+      <a href="/index.html" class="error-brand-link">
+        <svg width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="16.2" stroke="#193741" stroke-width="1.1" />
+          <circle cx="18" cy="11.5" r="2.6" fill="#9b7438" />
+          <path d="M7.5 23.5L13.5 14.5L17.8 20L21.8 13L28.5 23.5" stroke="#193741" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+        </svg>
+        <span class="brand-name" id="eb-brand">ЭкоВолонтёры</span>
+      </a>
+
+      <nav class="error-floating-pill" aria-label="Навигация">
+        <a href="/index.html" id="eb-nav-map">Карта</a>
+        <a href="/index.html#registry" id="eb-nav-reg">Реестр</a>
+        <a href="/index.html#logistics" id="eb-nav-log">Логистика</a>
+        <a href="/index.html#analytics" id="eb-nav-esg">Аналитика</a>
+      </nav>
+
+      <div class="error-top-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="ru" onclick="setErrLang('ru')">РУС</button>
+          <button type="button" class="lang-btn" data-lang="en" onclick="setErrLang('en')">EN</button>
+        </div>
+        <a href="/index.html" class="btn btn-sm" id="eb-home-top">На главную</a>
       </div>
-      <a href="/index.html" class="btn btn-outline">На карту</a>
     </header>
+
     <main class="error-page-wrap">
+      <div class="error-pillars" aria-hidden="true">
+        <span class="error-pillar" style="--h:180px;--op:0.35"></span>
+        <span class="error-pillar" style="--h:260px;--op:0.55"></span>
+        <span class="error-pillar gold" style="--h:340px;--op:0.75"></span>
+        <span class="error-pillar" style="--h:290px;--op:0.6"></span>
+        <span class="error-pillar" style="--h:210px;--op:0.4"></span>
+        <span class="error-pillar" style="--h:310px;--op:0.65"></span>
+        <span class="error-pillar gold" style="--h:390px;--op:0.85"></span>
+        <span class="error-pillar" style="--h:360px;--op:0.78"></span>
+        <span class="error-pillar gold" style="--h:330px;--op:0.72"></span>
+        <span class="error-pillar" style="--h:240px;--op:0.45"></span>
+        <span class="error-pillar" style="--h:300px;--op:0.62"></span>
+        <span class="error-pillar gold" style="--h:350px;--op:0.75"></span>
+        <span class="error-pillar" style="--h:260px;--op:0.52"></span>
+        <span class="error-pillar" style="--h:170px;--op:0.32"></span>
+      </div>
+
       <section class="error-page-card" aria-labelledby="err-title">
         <div class="error-code mono">HTTP 500</div>
-        <h1 id="err-title">Внутренняя ошибка сервера</h1>
-        <p>Сервер временно не смог обработать запрос. Повторите попытку через несколько секунд.</p>
+        <h1 id="err-title">Внутренняя ошибка сервера...</h1>
+        <p id="err-desc">Сервер временно не смог обработать запрос. Повторите попытку через несколько секунд.</p>
         <div class="error-actions">
-          <button type="button" class="btn" onclick="location.reload()">Обновить страницу</button>
-          <a href="/index.html" class="btn btn-outline">На карту</a>
+          <a href="/index.html" class="btn btn-error-cta" id="eb-cta">Вернуться на главную</a>
+          <button type="button" class="btn btn-outline" id="eb-reload" onclick="location.reload()">Обновить страницу</button>
         </div>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="footer-meta">
+        <span class="footer-monogram" id="eb-foot">✦ ЭкоВолонтёры · Реестр вывоза отходов и экологического аудита</span>
+      </div>
+      <div class="footer-links mono">
+        <span>HTTP 500 · АЛМАТЫ</span>
+      </div>
+    </footer>
+
+    <script>
+      const COPY = {
+        ru: {
+          title: "500 | Ошибка сервера · ЭкоВолонтёры",
+          brand: "ЭкоВолонтёры",
+          navMap: "Карта",
+          navReg: "Реестр",
+          navLog: "Логистика",
+          navEsg: "Аналитика",
+          topHome: "На главную",
+          h1: "Внутренняя ошибка сервера...",
+          desc: "Сервер временно не смог обработать запрос. Повторите попытку через несколько секунд.",
+          cta: "Вернуться на главную",
+          reload: "Обновить страницу",
+          foot: "✦ ЭкоВолонтёры · Реестр вывоза отходов и экологического аудита",
+        },
+        en: {
+          title: "500 | Server Error · EcoVolunteers",
+          brand: "EcoVolunteers",
+          navMap: "Map",
+          navReg: "Registry",
+          navLog: "Logistics",
+          navEsg: "Analytics",
+          topHome: "Home",
+          h1: "Sorry! Server error...",
+          desc: "The server was temporarily unable to complete your request. Please try again in a few seconds.",
+          cta: "Return to Home page",
+          reload: "Reload page",
+          foot: "✦ EcoVolunteers · Waste Dispatch & ESG Audit Platform",
+        },
+      };
+      function setErrLang(l) {
+        const lang = l === "en" ? "en" : "ru";
+        localStorage.setItem("eco_lang", lang);
+        const c = COPY[lang];
+        document.documentElement.lang = lang;
+        document.title = c.title;
+        document.getElementById("eb-brand").textContent = c.brand;
+        document.getElementById("eb-nav-map").textContent = c.navMap;
+        document.getElementById("eb-nav-reg").textContent = c.navReg;
+        document.getElementById("eb-nav-log").textContent = c.navLog;
+        document.getElementById("eb-nav-esg").textContent = c.navEsg;
+        document.getElementById("eb-home-top").textContent = c.topHome;
+        document.getElementById("err-title").textContent = c.h1;
+        document.getElementById("err-desc").textContent = c.desc;
+        document.getElementById("eb-cta").textContent = c.cta;
+        document.getElementById("eb-reload").textContent = c.reload;
+        document.getElementById("eb-foot").textContent = c.foot;
+        document.querySelectorAll(".lang-btn").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
+      }
+      setErrLang(localStorage.getItem("eco_lang") === "en" ? "en" : "ru");
+    </script>
   </body>
 </html>

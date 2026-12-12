@@ -1864,50 +1864,208 @@ main {
   font-size: 13px;
 }
 
+/* ERROR STAGE & VERTICAL PILLARS (Zig.ai x BelArosa Chalet) */
+body.error-body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-body);
+  background-image: none;
+}
+
+.error-top-bar {
+  position: relative;
+  z-index: 10;
+  padding: 20px 28px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.error-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--accent);
+}
+
+.error-brand-link .brand-name {
+  color: var(--accent);
+  font-size: 20px;
+}
+
+.error-floating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding: 9px 22px;
+  border-radius: var(--radius-pill);
+  background: rgba(251, 250, 248, 0.88);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.error-floating-pill a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.14s ease;
+}
+
+.error-floating-pill a:hover {
+  color: var(--accent);
+}
+
+.error-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.error-top-actions .lang-switch {
+  background: rgba(25, 55, 65, 0.08);
+  border-color: var(--border);
+}
+
+.error-top-actions .lang-btn {
+  color: var(--text-secondary);
+}
+
+.error-top-actions .lang-btn.active {
+  background: var(--accent);
+  color: var(--cmd-text);
+}
+
 .error-page-wrap {
+  position: relative;
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(100vh - 140px);
+  min-height: calc(100vh - 180px);
+  padding: 40px 20px 64px;
+  overflow: hidden;
+}
+
+/* Soft vertical light-pillar waves behind error message */
+.error-pillars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+  z-index: 0;
+  -webkit-mask-image: radial-gradient(ellipse 68% 58% at 50% 48%, #000 32%, transparent 90%);
+  mask-image: radial-gradient(ellipse 68% 58% at 50% 48%, #000 32%, transparent 90%);
+}
+
+.error-pillar {
+  width: clamp(18px, 2.6vw, 38px);
+  height: var(--h, 360px);
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(25, 55, 65, 0) 0%,
+    rgba(25, 55, 65, 0.22) 28%,
+    rgba(43, 95, 112, 0.34) 52%,
+    rgba(234, 196, 134, 0.24) 76%,
+    rgba(25, 55, 65, 0) 100%
+  );
+  filter: blur(5px);
+  opacity: var(--op, 0.85);
+}
+
+.error-pillar.gold {
+  background: linear-gradient(
+    180deg,
+    rgba(234, 196, 134, 0) 0%,
+    rgba(155, 116, 56, 0.22) 32%,
+    rgba(234, 196, 134, 0.38) 54%,
+    rgba(25, 55, 65, 0.18) 80%,
+    rgba(25, 55, 65, 0) 100%
+  );
 }
 
 .error-page-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  padding: 24px;
-  max-width: 500px;
+  position: relative;
+  z-index: 2;
+  background: transparent;
+  border: none;
+  padding: 28px 20px;
+  max-width: 660px;
   width: 100%;
+  text-align: center;
+}
+
+/* Inline SPA error cards keep clean surface + subtle pillar backdrop */
+.tab-content .error-page-card,
+.ledger-wrap .error-page-card {
+  background:
+    radial-gradient(ellipse 70% 80% at 50% 40%, rgba(25, 55, 65, 0.08), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(25, 55, 65, 0.03) 0 18px, transparent 18px 34px),
+    var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 44px 28px;
 }
 
 .error-code {
   display: inline-block;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.12em;
   color: var(--danger);
-  background: var(--danger-soft);
-  border: 1px solid rgba(169, 43, 34, 0.3);
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  margin-bottom: 10px;
+  background: rgba(164, 59, 49, 0.1);
+  border: 1px solid rgba(164, 59, 49, 0.26);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  margin-bottom: 16px;
 }
 
 .error-page-card h1 {
-  font-size: 19px;
-  font-weight: 700;
-  margin-bottom: 6px;
+  font-size: clamp(28px, 4.5vw, 46px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--accent);
+  margin-bottom: 12px;
 }
 
 .error-page-card p {
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--text-secondary);
-  margin-bottom: 16px;
+  max-width: 460px;
+  margin: 0 auto 24px;
 }
 
 .error-actions {
   display: flex;
-  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
   flex-wrap: wrap;
+}
+
+.btn-error-cta {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: #fbfaf8;
+  padding: 10px 24px;
+  min-height: 42px;
+  font-weight: 600;
+}
+
+.btn-error-cta:hover {
+  background-color: #882f27;
+  border-color: #882f27;
 }
 
 .legal-doc h4 {
@@ -1946,72 +2104,46 @@ main {
 #toast.success { background: var(--accent); color: #fff; }
 #toast.error { background: var(--danger); color: #fff; }
 
-/* ERROR DIAGNOSTICS STRIP */
-.error-test-strip {
-  position: relative;
-  z-index: 1;
-  border-top: 1px solid var(--border);
-  background: var(--bg-surface);
-  padding: 12px 24px;
+/* SIDEBAR ERROR PAGES TEST BOX */
+.sidebar-error-box {
+  margin-top: 14px;
 }
 
-.error-test-inner {
+.sidebar-error-grid {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 16px;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.error-test-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
-
-.error-test-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  background: var(--bg-cmd);
-  color: var(--gold);
-}
-
-.error-test-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.error-test-btn {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 11px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--bg-canvas);
-  color: var(--ink);
-  font-size: 11.5px;
-  font-weight: 500;
+.error-nav-btn {
+  display: block;
   text-decoration: none;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  color: var(--text-main);
+  border-radius: var(--radius-pill);
+  padding: 7px 12px;
+  font-size: 12px;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
-.error-test-btn:hover {
-  border-color: var(--ink);
-  background: #fff;
+.error-nav-btn:hover {
+  background: var(--bg-cmd);
+  color: var(--cmd-text);
+  border-color: var(--bg-cmd);
 }
 
-.error-test-btn-danger:hover {
+.error-nav-btn-danger:hover {
+  background: var(--danger);
   border-color: var(--danger);
-  color: var(--danger);
+  color: #fff;
+}
+
+@media (max-width: 768px) {
+  .error-floating-pill {
+    display: none;
+  }
+  .error-pillars {
+    gap: 8px;
+  }
 }
 
 /* FOOTER (Dark Mountain Slate editorial band) */
