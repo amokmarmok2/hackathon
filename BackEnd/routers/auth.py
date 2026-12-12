@@ -65,7 +65,7 @@ def request_quick_email_code(
     code = f"{secrets.randbelow(1000000):06d}"
     _email_otp_store[email] = (code, time.monotonic() + 600, 0)
 
-    smtp_configured = bool(settings.SMTP_USER and settings.SMTP_APP_PASSWORD)
+    smtp_configured = bool(settings.RESEND_API_KEY or (settings.SMTP_USER and settings.SMTP_APP_PASSWORD))
     if smtp_configured:
         background_tasks.add_task(
             send_notification_async,

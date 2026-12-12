@@ -30,9 +30,39 @@ def _send_sync(to_emails: list[str], subject: str, body: str):
         print(f"[SMTP] Failed to send email: {exc}")
 
 
+async def _send_via_resend(to_emails: list[str], subject: str, body: str) -> bool:
+    if not settings.RESEND_API_KEY:
+        return False
+    try:
+        import httpx
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {settings.RESEND_API_KEY}"},
+                json={
+                    "from": settings.RESEND_FROM_EMAIL,
+                    "to": to_emails,
+                    "subject": subject,
+                    "text": body,
+                },
+            )
+            if resp.status_code >= 400:
+                print(f"[RESEND] Failed ({resp.status_code}): {resp.text}")
+                return False
+            return True
+    except Exception as exc:
+        print(f"[RESEND] Failed to send email: {exc}")
+        return False
+
+
 async def send_notification_async(to_emails: Iterable[str], subject: str, body: str):
     recipients = [e.strip() for e in to_emails if e and "@" in e and not e.endswith(".kz.local")]
-    if not recipients or not settings.SMTP_USER or not settings.SMTP_APP_PASSWORD:
+    if not recipients:
+        return
+    if settings.RESEND_API_KEY:
+        await _send_via_resend(recipients, subject, body)
+        return
+    if not settings.SMTP_USER or not settings.SMTP_APP_PASSWORD:
         return
     await asyncio.to_thread(_send_sync, recipients, subject, body)
 

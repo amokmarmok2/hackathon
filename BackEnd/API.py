@@ -6,11 +6,17 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from config import settings
+from DB import Session, User
 from migrate import run_migrations
 from routers import auth, users, problems, organization, tasks, ai, slots
 import media
 
 run_migrations()
+
+with Session() as _db:
+    if _db.query(User).count() == 0:
+        from seed import seed
+        seed()
 
 app = FastAPI(title="EcoVolunteers Production MVP API")
 
@@ -52,6 +58,11 @@ app.include_router(organization.router)
 app.include_router(tasks.router)
 app.include_router(ai.router)
 app.include_router(media.router)
+
+
+@app.get("/api/health", include_in_schema=False)
+async def health_check():
+    return {"status": "ok"}
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = PROJECT_ROOT / "frontend"

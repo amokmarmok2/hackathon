@@ -223,7 +223,7 @@ class OrgInvitation(Base):
     status: Mapped[str] = mapped_column(default="pending")
 
 
-engine = create_engine(settings.DATABASE_URL, echo=False)
+engine = create_engine(settings.DATABASE_URL, echo=False, pool_pre_ping=True)
 Session = sessionmaker(autoflush=False, bind=engine)
 
 

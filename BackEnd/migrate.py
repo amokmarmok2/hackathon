@@ -1,5 +1,5 @@
 """Версионированная система миграций БД без потери существующих данных."""
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from DB import engine, Base, utc_now_iso
 
 
@@ -31,7 +31,7 @@ def run_migrations():
             # Примечание: admin остаётся admin
 
             # Добавляем новые колонки в eco_problems при апгрейде старой БД
-            existing_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(eco_problems)")).fetchall()}
+            existing_cols = {col["name"] for col in inspect(conn).get_columns("eco_problems")}
             additions = [
                 ("district", "TEXT DEFAULT 'Центр'"),
                 ("project_name", "TEXT DEFAULT 'Пилот Алматы'"),
@@ -72,19 +72,20 @@ def run_migrations():
             )
 
         if "002_rebuild_eco_problems_clean" not in applied:
-            from DB import EcoProblem
+            if engine.dialect.name == "sqlite":
+                from DB import EcoProblem
 
-            old_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(eco_problems)")).fetchall()}
-            model_cols = [c.name for c in EcoProblem.__table__.columns]
-            common_cols = [c for c in model_cols if c in old_cols]
-            cols_csv = ", ".join(common_cols)
+                old_cols = {col["name"] for col in inspect(conn).get_columns("eco_problems")}
+                model_cols = [c.name for c in EcoProblem.__table__.columns]
+                common_cols = [c for c in model_cols if c in old_cols]
+                cols_csv = ", ".join(common_cols)
 
-            conn.execute(text("DROP TABLE IF EXISTS eco_problems_legacy"))
-            conn.execute(text("ALTER TABLE eco_problems RENAME TO eco_problems_legacy"))
-            EcoProblem.__table__.create(bind=conn)
-            if common_cols:
-                conn.execute(text(f"INSERT INTO eco_problems ({cols_csv}) SELECT {cols_csv} FROM eco_problems_legacy"))
-            conn.execute(text("DROP TABLE eco_problems_legacy"))
+                conn.execute(text("DROP TABLE IF EXISTS eco_problems_legacy"))
+                conn.execute(text("ALTER TABLE eco_problems RENAME TO eco_problems_legacy"))
+                EcoProblem.__table__.create(bind=conn)
+                if common_cols:
+                    conn.execute(text(f"INSERT INTO eco_problems ({cols_csv}) SELECT {cols_csv} FROM eco_problems_legacy"))
+                conn.execute(text("DROP TABLE eco_problems_legacy"))
 
             conn.execute(
                 text("INSERT INTO schema_migrations (version, applied_at) VALUES (:v, :t)"),
