@@ -6,12 +6,14 @@
     <title>500 | Ошибка сервера · EcoVolunteers</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/frontend/styles/app.css" />
   </head>
   <body>
-    <header>
-      <div class="logo"><span class="logo-mark" aria-hidden="true"></span> EcoVolunteers</div>
+    <header class="command-header">
+      <div class="logo">
+        <span class="brand-name">ECOVOLUNTEERS</span>
+      </div>
       <a href="/index.html" class="btn btn-outline">На карту</a>
     </header>
     <main class="error-page-wrap">
@@ -20,7 +22,7 @@
         <h1 id="err-title">Внутренняя ошибка сервера</h1>
         <p>Сервер временно не смог обработать запрос. Повторите попытку через несколько секунд.</p>
         <div class="error-actions">
-          <button type="button" class="btn" onclick="location.reload()">🔄 Обновить страницу</button>
+          <button type="button" class="btn" onclick="location.reload()">Обновить страницу</button>
           <a href="/index.html" class="btn btn-outline">На карту</a>
         </div>
       </section>

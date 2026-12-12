@@ -1,24 +1,54 @@
 window.EcoMap = (() => {
   let map = null;
   let markers = [];
+  let markersById = {};
   let manualPickCallback = null;
+  let currentProblems = [];
+  let lastOnOpenDetail = null;
 
   const STATUS_META = {
-    reported: { text: "Зафиксирована", cls: "badge-warn", color: "#92580a" },
-    verified: { text: "Проверена", cls: "badge-info", color: "#1e4b7a" },
-    rejected: { text: "Отклонена", cls: "badge-danger", color: "#9b2c2c" },
-    hazardous: { text: "⚠️ Опасные отходы", cls: "badge-danger", color: "#7c2222" },
-    assigned: { text: "Назначен слот", cls: "badge-ok", color: "#1b5e3f" },
-    in_progress: { text: "В работе", cls: "badge-info", color: "#16385c" },
-    review_pending: { text: "На проверке", cls: "badge-warn", color: "#704207" },
-    rework: { text: "На доработке", cls: "badge-danger", color: "#9b2c2c" },
-    completed: { text: "Вывоз подтвержден", cls: "badge-ok", color: "#14472f" },
+    reported: { text: "Зафиксирована", code: "RPT", cls: "badge-warn", color: "#9b7438" },
+    verified: { text: "Проверена", code: "VRF", cls: "badge-info", color: "#2b5f70" },
+    rejected: { text: "Отклонена", code: "REJ", cls: "badge-danger", color: "#a43b31" },
+    hazardous: { text: "Опасные отходы", code: "HAZ", cls: "badge-danger", color: "#8e2d24" },
+    assigned: { text: "Назначен слот", code: "ASN", cls: "badge-ok", color: "#193741" },
+    in_progress: { text: "В работе", code: "WRK", cls: "badge-info", color: "#235262" },
+    review_pending: { text: "На проверке", code: "REV", cls: "badge-warn", color: "#866029" },
+    rework: { text: "На доработке", code: "RWK", cls: "badge-danger", color: "#a43b31" },
+    completed: { text: "Вывоз подтверждён", code: "CMP", cls: "badge-ok", color: "#132b33" },
   };
+
+  const DISTRICT_VIEWPORTS = {
+    "": { center: [76.905, 43.242], zoom: 12.2 },
+    "Алмалинский": { center: [76.895, 43.248], zoom: 13.4 },
+    "Бостандыкский": { center: [76.905, 43.218], zoom: 13.2 },
+    "Медеуский": { center: [76.962, 43.235], zoom: 13.1 },
+    "Центр": { center: [76.935, 43.254], zoom: 13.8 },
+  };
+
+  const OSM_STYLE = {
+    version: 8,
+    sources: {
+      osm: {
+        type: "raster",
+        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tileSize: 256,
+      },
+    },
+    layers: [{ id: "osm", type: "raster", source: "osm" }],
+  };
+
+  function updateTelemetry(lat, lng) {
+    const el = document.getElementById("map-cursor-telemetry");
+    if (!el || !map) return;
+    const z = map.getZoom().toFixed(1);
+    el.textContent = `${lat.toFixed(6)}° N · ${lng.toFixed(6)}° E · Z ${z}`;
+  }
 
   function init() {
     if (typeof maplibregl === "undefined") {
       document.getElementById("map").innerHTML =
-        '<div class="empty-state">Библиотека MapLibre GL JS не загрузилась. Проверьте сеть.</div>';
+        '<div class="empty-state">Библиотека MapLibre GL JS не загрузилась. Проверьте подключение или используйте вкладки Реестр / Логистика.</div>';
       return;
     }
 
@@ -26,28 +56,27 @@ window.EcoMap = (() => {
     map = new maplibregl.Map({
       container: "map",
       style: "https://tiles.openfreemap.org/styles/liberty",
-      center: [76.8897, 43.2389],
-      zoom: 12.5,
+      center: [76.905, 43.242],
+      zoom: 12.2,
       attributionControl: false,
     });
 
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), "bottom-right");
 
     map.on("error", () => {
       if (!fallbackUsed) {
         fallbackUsed = true;
-        map.setStyle({
-          version: 8,
-          sources: {
-            osm: {
-              type: "raster",
-              tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-              tileSize: 256,
-            },
-          },
-          layers: [{ id: "osm", type: "raster", source: "osm" }],
-        });
+        map.setStyle(OSM_STYLE);
       }
+    });
+
+    map.on("mousemove", (e) => {
+      updateTelemetry(e.lngLat.lat, e.lngLat.lng);
+    });
+
+    map.on("zoomend", () => {
+      const c = map.getCenter();
+      updateTelemetry(c.lat, c.lng);
     });
 
     map.on("click", (e) => {
@@ -65,7 +94,7 @@ window.EcoMap = (() => {
       new ResizeObserver(() => map && map.resize()).observe(mapEl);
     }
     window.addEventListener("load", () => map && map.resize());
-    setTimeout(() => map && map.resize(), 200);
+    setTimeout(() => map && map.resize(), 220);
   }
 
   function resize() {
@@ -81,12 +110,54 @@ window.EcoMap = (() => {
     markers.forEach((m) => m.getPopup()?.remove());
   }
 
+  function setMapStyle(styleKey) {
+    const mapEl = document.getElementById("map");
+    if (!map || !mapEl) return;
+    mapEl.classList.remove("theme-blueprint");
+
+    if (styleKey === "osm") {
+      map.setStyle(OSM_STYLE);
+    } else if (styleKey === "blueprint") {
+      map.setStyle("https://tiles.openfreemap.org/styles/liberty");
+      mapEl.classList.add("theme-blueprint");
+    } else {
+      map.setStyle("https://tiles.openfreemap.org/styles/liberty");
+    }
+
+    if (currentProblems.length) {
+      setTimeout(() => renderMarkers(currentProblems, lastOnOpenDetail), 200);
+    }
+  }
+
+  function flyToDistrict(district) {
+    if (!map) return;
+    const preset = DISTRICT_VIEWPORTS[district || ""] || DISTRICT_VIEWPORTS[""];
+    map.flyTo({ center: preset.center, zoom: preset.zoom, duration: 650 });
+  }
+
+  function focusProblem(probId, coordinates) {
+    if (!map) return;
+    const parts = (coordinates || "").split(",").map((x) => parseFloat(x.trim()));
+    if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+      map.flyTo({ center: [parts[1], parts[0]], zoom: 15, duration: 550 });
+    }
+    closePopups();
+    const marker = markersById[probId];
+    if (marker && marker.getPopup()) {
+      marker.togglePopup();
+    }
+  }
+
   function renderMarkers(problems, onOpenDetail) {
+    currentProblems = problems || [];
+    lastOnOpenDetail = onOpenDetail;
+
     markers.forEach((m) => m.remove());
     markers = [];
+    markersById = {};
     if (!map || typeof maplibregl === "undefined") return;
 
-    problems.forEach((prob) => {
+    currentProblems.forEach((prob) => {
       const parts = (prob.coordinates || "").split(",").map((x) => parseFloat(x.trim()));
       if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return;
 
@@ -95,21 +166,29 @@ window.EcoMap = (() => {
       el.type = "button";
       el.setAttribute("aria-label", `Точка #${prob.id}: ${meta.text}`);
       el.style.cssText = `
-        min-width: 26px; height: 24px; padding: 0 5px; border-radius: 4px;
-        background: ${meta.color}; border: 1.5px solid #f7f6f2;
-        color: #f7f6f2; font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600;
-        display: flex; align-items: center; justify-content: center; cursor: pointer;
+        min-width: 30px; height: 22px; padding: 0 6px; border-radius: 2px;
+        background: ${meta.color}; border: 1.5px solid #f8f6f0;
+        box-shadow: 0 1px 4px rgba(19, 22, 20, 0.35);
+        color: #f8f6f0; font-family: "IBM Plex Mono", monospace; font-size: 10.5px; font-weight: 600;
+        display: flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer;
       `;
-      el.textContent = String(prob.id);
+      el.textContent = `${meta.code}·${prob.id}`;
 
+      const esc = window.EcoApp ? window.EcoApp.esc : (s) => String(s || "");
       const popup = new maplibregl.Popup({ offset: 14 }).setHTML(`
-        <div style="min-width:185px;font-family:'IBM Plex Sans',sans-serif;">
-          <strong style="font-family:'IBM Plex Mono',monospace;">#${prob.id}</strong> · ${window.EcoApp.esc(prob.district)}<br>
-          <span style="font-size:13px;color:#4a4843;">${window.EcoApp.esc(prob.fractions || "ТБО")}</span><br>
-          <span style="font-size:12px;font-weight:600;color:${meta.color};">${meta.text}</span><br>
+        <div style="min-width:205px;font-family:'IBM Plex Sans',sans-serif;color:#151815;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(21,24,21,0.14);padding-bottom:4px;margin-bottom:6px;">
+            <strong style="font-family:'IBM Plex Mono',monospace;font-size:12px;">#${prob.id} · ${meta.code}</strong>
+            <span style="font-size:11px;color:#494d46;">${esc(prob.district)}</span>
+          </div>
+          <div style="font-size:12.5px;font-weight:600;margin-bottom:3px;">${esc(prob.fractions || "ТБО")}</div>
+          <div style="font-size:11.5px;color:${meta.color};font-weight:600;margin-bottom:4px;">${meta.text}</div>
+          <div style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#494d46;">
+            Оценка: ${prob.estimated_weight_kg} кг · Слот: ${esc(prob.carrier_slot || "не назначен")}
+          </div>
           <button type="button" onclick="window.EcoApp.openProblemDetail(${prob.id})"
-            style="margin-top:8px;background:#1b5e3f;color:#f7f6f2;border:none;padding:7px 10px;border-radius:4px;cursor:pointer;font-size:13px;font-weight:500;width:100%;">
-            Открыть карточку
+            style="margin-top:8px;background:#0e4d3b;color:#f8f6f0;border:none;padding:7px 10px;border-radius:2px;cursor:pointer;font-size:12px;font-weight:600;width:100%;">
+            Открыть досье
           </button>
         </div>
       `);
@@ -119,9 +198,19 @@ window.EcoMap = (() => {
         .setPopup(popup)
         .addTo(map);
       markers.push(marker);
+      markersById[prob.id] = marker;
     });
   }
 
-  return { init, resize, renderMarkers, closePopups, enableManualPick, STATUS_META };
+  return {
+    init,
+    resize,
+    renderMarkers,
+    closePopups,
+    enableManualPick,
+    setMapStyle,
+    flyToDistrict,
+    focusProblem,
+    STATUS_META,
+  };
 })();
-

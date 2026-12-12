@@ -1,4 +1,4 @@
-const CACHE_NAME = "ecovolunteers-v1";
+const CACHE_NAME = "ecovolunteers-v2";
 const STATIC_ASSETS = [
   "/index.html",
   "/frontend/config.js",

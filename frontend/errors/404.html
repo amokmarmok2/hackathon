@@ -6,12 +6,14 @@
     <title>404 | Страница не найдена · EcoVolunteers</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/frontend/styles/app.css" />
   </head>
   <body>
-    <header>
-      <div class="logo"><span class="logo-mark" aria-hidden="true"></span> EcoVolunteers</div>
+    <header class="command-header">
+      <div class="logo">
+        <span class="brand-name">ECOVOLUNTEERS</span>
+      </div>
       <a href="/index.html" class="btn btn-outline">На карту</a>
     </header>
     <main class="error-page-wrap">
@@ -20,7 +22,7 @@
         <h1 id="err-title">Страница или точка не найдена</h1>
         <p>Запрошенный адрес не существует в реестре или был перемещён.</p>
         <div class="error-actions">
-          <a href="/index.html" class="btn">🗺 Перейти на карту</a>
+          <a href="/index.html" class="btn">Перейти на карту</a>
           <button type="button" class="btn btn-outline" onclick="history.back()">Назад</button>
         </div>
       </section>
