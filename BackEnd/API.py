@@ -60,7 +60,7 @@ app.include_router(ai.router)
 app.include_router(media.router)
 
 
-@app.get("/api/health", include_in_schema=False)
+@app.api_route("/api/health", methods=["GET", "HEAD"], include_in_schema=False)
 async def health_check():
     return {"status": "ok"}
 
@@ -71,8 +71,8 @@ if FRONTEND_DIR.is_dir():
     app.mount("/frontend", StaticFiles(directory=str(FRONTEND_DIR)), name="frontend")
 
 
-@app.get("/", include_in_schema=False)
-@app.get("/index.html", include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+@app.api_route("/index.html", methods=["GET", "HEAD"], include_in_schema=False)
 async def serve_index():
     return FileResponse(str(PROJECT_ROOT / "index.html"))
 
