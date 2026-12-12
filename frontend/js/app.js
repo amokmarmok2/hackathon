@@ -21,13 +21,12 @@ window.EcoApp = (() => {
   let railFilter = "all";
   let mapLayers = { active: true, hazard: true, done: true };
 
-  const ROLE_LABELS = {
-    resident: "Житель",
-    executor: "Исполнитель",
-    coordinator: "Координатор",
-    client: "Заказчик ESG",
-    admin: "Администратор",
-  };
+  const I18N_H = () => ({
+    isEn: window.EcoI18n && window.EcoI18n.getLang() === "en",
+    t: (k) => (window.EcoI18n ? window.EcoI18n.t(k) : k),
+    tr: (v) => (window.EcoI18n ? window.EcoI18n.tr(v) : v),
+    sm: (st) => (window.EcoI18n ? window.EcoI18n.statusMeta(st) : (STATUS_META[st] || STATUS_META.reported)),
+  });
 
   // Realistic local sandbox dataset ONLY used if user explicitly activates Sandbox Preview when backend is offline
   const SANDBOX_DATA = {
@@ -329,7 +328,8 @@ window.EcoApp = (() => {
 
       document.getElementById("profile-avatar-letter").textContent = (user.NS || "?")[0].toUpperCase();
       document.getElementById("profile-name").textContent = user.NS;
-      document.getElementById("profile-role").textContent = ROLE_LABELS[user.role] || user.role;
+      const roleLbl = window.EcoI18n ? window.EcoI18n.roleLabel(user.role) : user.role;
+      document.getElementById("profile-role").textContent = roleLbl;
       document.getElementById("profile-id").textContent = user.id;
       document.getElementById("profile-email").textContent = user.Email;
       document.getElementById("profile-phone").textContent = user.Phone;
@@ -339,7 +339,7 @@ window.EcoApp = (() => {
 
       if (headerUser) {
         const shortName = (user.NS || user.Email).split(" ")[0];
-        headerUser.textContent = `${shortName} · ${(ROLE_LABELS[user.role] || user.role)}`;
+        headerUser.textContent = `${shortName} · ${roleLbl}`;
       }
 
       const isAdminOrCoord = ["admin", "coordinator"].includes(user.role);
@@ -370,14 +370,15 @@ window.EcoApp = (() => {
 
       const sel = document.getElementById("pd-slot-select");
       if (sel) {
+        const { isEn, tr } = I18N_H();
         sel.innerHTML = openSlots.length
           ? openSlots
               .map(
                 (s) =>
-                  `<option value="${s.id}">${esc(s.carrier_name)} · ${esc(s.slot_window)} (${s.current_load}/${s.capacity})</option>`
+                  `<option value="${s.id}">${esc(tr(s.carrier_name))} · ${esc(tr(s.slot_window))} (${s.current_load}/${s.capacity})</option>`
               )
               .join("")
-          : '<option value="">Нет открытых слотов</option>';
+          : `<option value="">${isEn ? "No open slots" : "Нет открытых слотов"}</option>`;
       }
     } catch {
       // ignore silently if offline
@@ -447,15 +448,16 @@ window.EcoApp = (() => {
       renderStateMachineDiagram();
     } catch (err) {
       setConnectionState("offline");
-      const code = err.status ? `HTTP ${err.status}` : "OFFLINE / NETWORK";
+      const { isEn } = I18N_H();
+      const code = err.status ? `HTTP ${err.status}` : (isEn ? "OFFLINE / NETWORK" : "НЕТ СЕТИ");
       const errHtml = `
         <div class="error-page-card" style="margin:16px auto;">
           <div class="error-code mono">${code}</div>
-          <h1>Нет соединения с сервером API</h1>
-          <p>${esc(err.message)}. Запустите FastAPI на порту 8000 или откройте локальный демонстрационный срез интерфейса.</p>
+          <h1>${isEn ? "No connection to server" : "Нет соединения с сервером"}</h1>
+          <p>${esc(err.message)}. ${isEn ? "Start the backend on port 8000 or open demo preview mode." : "Запустите сервер на порту 8000 или откройте демо-просмотр интерфейса."}</p>
           <div class="error-actions">
-            <button type="button" class="btn" onclick="window.EcoApp.loadProblems()">Повторить</button>
-            <button type="button" class="btn btn-secondary" onclick="window.EcoApp.enableSandboxMode()">Демо-просмотр интерфейса</button>
+            <button type="button" class="btn" onclick="window.EcoApp.loadProblems()">${isEn ? "Retry" : "Повторить"}</button>
+            <button type="button" class="btn btn-secondary" onclick="window.EcoApp.enableSandboxMode()">${isEn ? "Demo preview" : "Демо-просмотр"}</button>
           </div>
         </div>`;
       if (listEl) listEl.innerHTML = errHtml;
@@ -463,8 +465,8 @@ window.EcoApp = (() => {
       if (rail) {
         rail.innerHTML = `
           <div class="empty-state">
-            <p style="margin-bottom:10px;">Сервер API не отвечает (${code}).</p>
-            <button type="button" class="btn btn-sm btn-secondary" onclick="window.EcoApp.enableSandboxMode()">Включить демо-просмотр</button>
+            <p style="margin-bottom:10px;">${isEn ? "Server is not responding" : "Сервер не отвечает"} (${code}).</p>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="window.EcoApp.enableSandboxMode()">${isEn ? "Enable demo preview" : "Включить демо-просмотр"}</button>
           </div>`;
       }
     }
@@ -518,37 +520,42 @@ window.EcoApp = (() => {
     const rail = document.getElementById("dispatch-rail-list");
     if (!rail) return;
     const q = (document.getElementById("rail-search")?.value || "").trim().toLowerCase();
+    const { isEn, tr, sm } = I18N_H();
 
     const list = _getFilteredMapProblems().filter((p) => {
       if (railFilter === "attention" && !["reported", "verified", "assigned", "in_progress", "rework"].includes(p.status)) return false;
       if (railFilter === "review" && p.status !== "review_pending") return false;
       if (railFilter === "hazardous" && p.status !== "hazardous") return false;
       if (q) {
-        const hay = `#${p.id} ${p.district} ${p.fractions || ""} ${p.carrier_slot || ""}`.toLowerCase();
+        const hay = `#${p.id} ${p.district} ${tr(p.district)} ${p.fractions || ""} ${tr(p.fractions || "")} ${p.carrier_slot || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
 
     if (!list.length) {
-      rail.innerHTML = '<div class="empty-state">Нет точек по заданным условиям слоя и поиска.</div>';
+      rail.innerHTML = `<div class="empty-state">${isEn ? "No points match the current layer and search filters." : "Нет точек по заданным условиям слоя и поиска."}</div>`;
       return;
     }
 
+    const noSlot = isEn ? "no slot" : "без слота";
+    const unitKg = isEn ? "kg" : "кг";
+    const locateLbl = isEn ? "Locate" : "На карте";
+
     rail.innerHTML = list
       .map((p) => {
-        const meta = STATUS_META[p.status] || STATUS_META.reported;
+        const meta = sm(p.status);
         return `
           <div class="rail-card" onclick="window.EcoApp.openProblemDetail(${p.id})">
             <div class="rail-card-top">
-              <span class="rail-card-id mono">#${p.id} · ${esc(p.district)}</span>
+              <span class="rail-card-id mono">#${p.id} · ${esc(tr(p.district))}</span>
               <span class="badge ${meta.cls}">${meta.text}</span>
             </div>
-            <div class="rail-card-title">${esc(p.fractions || "Смешанный ТБО")}</div>
+            <div class="rail-card-title">${esc(tr(p.fractions || "Смешанный ТБО"))}</div>
             <div class="rail-card-meta">
-              <span class="mono">${p.estimated_weight_kg} кг · ${esc(p.carrier_slot || "без слота")}</span>
+              <span class="mono">${p.estimated_weight_kg} ${unitKg} · ${esc(p.carrier_slot ? tr(p.carrier_slot) : noSlot)}</span>
               <button type="button" class="rail-locate-btn mono" onclick="event.stopPropagation(); window.EcoMap.focusProblem(${p.id}, '${esc(p.coordinates)}')">
-                Фокус
+                ${locateLbl}
               </button>
             </div>
           </div>`;
@@ -569,6 +576,7 @@ window.EcoApp = (() => {
   function renderStatusStrip(problems) {
     const strip = document.getElementById("tasks-status-strip");
     if (!strip) return;
+    const { isEn, sm } = I18N_H();
     const activeStatus = document.getElementById("tasks-status-filter")?.value || "";
     const counts = {};
     problems.forEach((p) => {
@@ -576,15 +584,15 @@ window.EcoApp = (() => {
     });
 
     const statuses = [
-      ["", "Все", problems.length],
-      ["reported", "reported", counts.reported || 0],
-      ["verified", "verified", counts.verified || 0],
-      ["assigned", "assigned", counts.assigned || 0],
-      ["in_progress", "in_progress", counts.in_progress || 0],
-      ["review_pending", "review_pending", counts.review_pending || 0],
-      ["rework", "rework", counts.rework || 0],
-      ["completed", "completed", counts.completed || 0],
-      ["hazardous", "hazardous", counts.hazardous || 0],
+      ["", isEn ? "All" : "Все", problems.length],
+      ["reported", sm("reported").text, counts.reported || 0],
+      ["verified", sm("verified").text, counts.verified || 0],
+      ["assigned", sm("assigned").text, counts.assigned || 0],
+      ["in_progress", sm("in_progress").text, counts.in_progress || 0],
+      ["review_pending", sm("review_pending").text, counts.review_pending || 0],
+      ["rework", sm("rework").text, counts.rework || 0],
+      ["completed", sm("completed").text, counts.completed || 0],
+      ["hazardous", sm("hazardous").text, counts.hazardous || 0],
     ];
 
     strip.innerHTML = statuses
@@ -634,32 +642,47 @@ window.EcoApp = (() => {
   function renderProblemTasks(problems) {
     const listEl = document.getElementById("problem-tasks-list");
     if (!listEl) return;
+    const { isEn, tr, sm } = I18N_H();
     if (!problems.length) {
-      listEl.innerHTML = '<div class="empty-state">Заявок по выбранным фильтрам не найдено.</div>';
+      listEl.innerHTML = `<div class="empty-state">${isEn ? "No requests found for the selected filters." : "Заявок по выбранным фильтрам не найдено."}</div>`;
       return;
     }
 
+    const hId = isEn ? "ID" : "№";
+    const hDist = isEn ? "District / Project" : "Район / Проект";
+    const hStat = isEn ? "Status" : "Статус";
+    const hFrac = isEn ? "Fractions" : "Фракции";
+    const hSlot = isEn ? "Haul Slot" : "Слот вывоза";
+    const hMass = isEn ? "Est. / Actual" : "Смета / Факт";
+    const hGps = isEn ? "GPS / Conf." : "Коорд. / Подтв.";
+    const hAct = isEn ? "Action" : "Действие";
+    const dossierLbl = isEn ? "Dossier" : "Досье";
+    const notMeas = isEn ? "n/a" : "не измер.";
+    const notAsgn = isEn ? "not assigned" : "не назначен";
+    const unitKg = isEn ? "kg" : "кг";
+    const unitM = isEn ? "m" : "м";
+
     const rows = problems
       .map((p) => {
-        const meta = STATUS_META[p.status] || STATUS_META.reported;
-        const gpsInfo = p.gps_distance_m !== null && p.gps_distance_m !== undefined ? `±${p.gps_distance_m} м` : "—";
+        const meta = sm(p.status);
+        const gpsInfo = p.gps_distance_m !== null && p.gps_distance_m !== undefined ? `±${p.gps_distance_m} ${unitM}` : "—";
         const factMass =
-          p.actual_weight_kg !== null && p.actual_weight_kg !== undefined ? `${p.actual_weight_kg} кг` : "не измер.";
+          p.actual_weight_kg !== null && p.actual_weight_kg !== undefined ? `${p.actual_weight_kg} ${unitKg}` : notMeas;
         return `
           <tr>
-            <td data-label="ID" class="mono"><strong>#${p.id}</strong></td>
-            <td data-label="Район / Проект">
-              <div>${esc(p.district)}</div>
-              <div class="muted-note" style="font-size:11.5px;">${esc(p.project_name)}</div>
+            <td data-label="${hId}" class="mono"><strong>#${p.id}</strong></td>
+            <td data-label="${hDist}">
+              <div>${esc(tr(p.district))}</div>
+              <div class="muted-note" style="font-size:11.5px;">${esc(tr(p.project_name))}</div>
             </td>
-            <td data-label="Статус"><span class="badge ${meta.cls}">${meta.code} · ${meta.text}</span></td>
-            <td data-label="Фракции">${esc(p.fractions || "ТБО")}</td>
-            <td data-label="Слот вывоза" class="mono" style="font-size:12px;">${esc(p.carrier_slot || "не назначен")}</td>
-            <td data-label="Смета / Факт" class="mono">${p.estimated_weight_kg} / <strong>${factMass}</strong></td>
-            <td data-label="GPS / Подтв." class="mono">${gpsInfo} · ${p.confirmations_count || 1}${p.is_flagged ? " [FLAG]" : ""}</td>
-            <td data-label="Действие">
+            <td data-label="${hStat}"><span class="badge ${meta.cls}">${meta.code} · ${meta.text}</span></td>
+            <td data-label="${hFrac}">${esc(tr(p.fractions || "Смешанный ТБО"))}</td>
+            <td data-label="${hSlot}" class="mono" style="font-size:12px;">${esc(p.carrier_slot ? tr(p.carrier_slot) : notAsgn)}</td>
+            <td data-label="${hMass}" class="mono">${p.estimated_weight_kg} / <strong>${factMass}</strong></td>
+            <td data-label="${hGps}" class="mono">${gpsInfo} · ${p.confirmations_count || 1}${p.is_flagged ? (isEn ? " [FLAG]" : " [ЖАЛОБА]") : ""}</td>
+            <td data-label="${hAct}">
               <button type="button" class="btn btn-sm btn-outline" onclick="window.EcoApp.openProblemDetail(${p.id})">
-                Досье
+                ${dossierLbl}
               </button>
             </td>
           </tr>`;
@@ -670,14 +693,14 @@ window.EcoApp = (() => {
       <table class="ledger-table">
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Район / Проект</th>
-            <th>Статус</th>
-            <th>Фракции</th>
-            <th>Слот вывоза</th>
-            <th>Смета / Факт</th>
-            <th>GPS / Подтв.</th>
-            <th>Действие</th>
+            <th>${hId}</th>
+            <th>${hDist}</th>
+            <th>${hStat}</th>
+            <th>${hFrac}</th>
+            <th>${hSlot}</th>
+            <th>${hMass}</th>
+            <th>${hGps}</th>
+            <th>${hAct}</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
@@ -687,14 +710,27 @@ window.EcoApp = (() => {
   function renderKanbanBoard(problems) {
     const board = document.getElementById("problem-kanban-board");
     if (!board || tasksViewMode !== "kanban") return;
+    const { isEn, tr, sm } = I18N_H();
 
-    const cols = [
-      { key: "reported", title: "01. Фиксация (reported)", match: (p) => p.status === "reported" },
-      { key: "ready", title: "02. Проверка / Слот", match: (p) => ["verified", "assigned"].includes(p.status) },
-      { key: "work", title: "03. В работе / Доработка", match: (p) => ["in_progress", "rework"].includes(p.status) },
-      { key: "review", title: "04. Приёмка (review)", match: (p) => p.status === "review_pending" },
-      { key: "done", title: "05. Завершено / Спецреестр", match: (p) => ["completed", "hazardous", "rejected"].includes(p.status) },
-    ];
+    const cols = isEn
+      ? [
+          { key: "reported", title: "01. Reported", match: (p) => p.status === "reported" },
+          { key: "ready", title: "02. Verified / Slot", match: (p) => ["verified", "assigned"].includes(p.status) },
+          { key: "work", title: "03. In Progress / Rework", match: (p) => ["in_progress", "rework"].includes(p.status) },
+          { key: "review", title: "04. In Review", match: (p) => p.status === "review_pending" },
+          { key: "done", title: "05. Completed / Registry", match: (p) => ["completed", "hazardous", "rejected"].includes(p.status) },
+        ]
+      : [
+          { key: "reported", title: "01. Фиксация", match: (p) => p.status === "reported" },
+          { key: "ready", title: "02. Проверка / Слот", match: (p) => ["verified", "assigned"].includes(p.status) },
+          { key: "work", title: "03. В работе / Доработка", match: (p) => ["in_progress", "rework"].includes(p.status) },
+          { key: "review", title: "04. Приёмка", match: (p) => p.status === "review_pending" },
+          { key: "done", title: "05. Завершено / Спецреестр", match: (p) => ["completed", "hazardous", "rejected"].includes(p.status) },
+        ];
+
+    const unitKg = isEn ? "kg" : "кг";
+    const unitBags = isEn ? "bags" : "меш.";
+    const emptyLbl = isEn ? "Empty" : "Пусто";
 
     board.innerHTML = cols
       .map((col) => {
@@ -702,22 +738,22 @@ window.EcoApp = (() => {
         const cards = items.length
           ? items
               .map((p) => {
-                const meta = STATUS_META[p.status] || STATUS_META.reported;
+                const meta = sm(p.status);
                 return `
                   <div class="kanban-card ${p.is_hazardous ? "haz" : ""}" onclick="window.EcoApp.openProblemDetail(${p.id})">
                     <div class="kanban-card-top">
-                      <strong class="mono">#${p.id} · ${esc(p.district)}</strong>
+                      <strong class="mono">#${p.id} · ${esc(tr(p.district))}</strong>
                       <span class="badge ${meta.cls}">${meta.code}</span>
                     </div>
-                    <div class="kanban-card-title">${esc(p.fractions || "Смешанный ТБО")}</div>
+                    <div class="kanban-card-title">${esc(tr(p.fractions || "Смешанный ТБО"))}</div>
                     <div class="kanban-card-foot mono">
-                      <span>${p.estimated_weight_kg} кг · ${p.bags_120l || 2} меш.</span>
+                      <span>${p.estimated_weight_kg} ${unitKg} · ${p.bags_120l || 2} ${unitBags}</span>
                       <span>${p.payout_amount || 2500} ₸</span>
                     </div>
                   </div>`;
               })
               .join("")
-          : '<div class="empty-state" style="padding:16px 8px;">Пусто</div>';
+          : `<div class="empty-state" style="padding:16px 8px;">${emptyLbl}</div>`;
 
         return `
           <div class="kanban-col">
@@ -767,15 +803,20 @@ window.EcoApp = (() => {
   function renderSlotsLedger() {
     const el = document.getElementById("slots-ledger-list");
     if (!el) return;
+    const { isEn, tr } = I18N_H();
     const totalCap = slotsCache.reduce((s, x) => s + (x.capacity || 0), 0);
     const totalLoad = slotsCache.reduce((s, x) => s + (x.current_load || 0), 0);
     const badge = document.getElementById("slots-utilization-badge");
-    if (badge) badge.textContent = `${totalLoad} / ${totalCap} мест`;
+    if (badge) badge.textContent = `${totalLoad} / ${totalCap} ${isEn ? "slots" : "мест"}`;
 
     if (!slotsCache.length) {
-      el.innerHTML = '<div class="empty-state">Слоты перевозчиков ещё не созданы.</div>';
+      el.innerHTML = `<div class="empty-state">${isEn ? "No carrier slots created yet." : "Слоты перевозчиков ещё не созданы."}</div>`;
       return;
     }
+
+    const slotStLabels = isEn
+      ? { open: "OPEN", full: "FULL", closed: "CLOSED" }
+      : { open: "ОТКРЫТ", full: "ЗАПОЛНЕН", closed: "ЗАКРЫТ" };
 
     const isCoord = currentUser && ["coordinator", "admin"].includes(currentUser.role);
     el.innerHTML = slotsCache
@@ -790,16 +831,16 @@ window.EcoApp = (() => {
                   `<button type="button" class="badge mono" style="cursor:pointer;" onclick="window.EcoApp.openProblemDetail(${p.id})">#${p.id}</button>`
               )
               .join(" ")
-          : '<span class="muted-note">Нет привязанных точек</span>';
+          : `<span class="muted-note">${isEn ? "No linked points" : "Нет привязанных точек"}</span>`;
 
         return `
           <div class="slot-card">
             <div class="slot-card-top">
               <div>
-                <strong>${esc(s.carrier_name)}</strong>
-                <div class="muted-note mono">${esc(s.district)} · ${esc(s.slot_window)}</div>
+                <strong>${esc(tr(s.carrier_name))}</strong>
+                <div class="muted-note mono">${esc(tr(s.district))} · ${esc(tr(s.slot_window))}</div>
               </div>
-              <span class="badge ${statusCls} mono">${s.status.toUpperCase()} · ${s.current_load}/${s.capacity}</span>
+              <span class="badge ${statusCls} mono">${slotStLabels[s.status] || s.status} · ${s.current_load}/${s.capacity}</span>
             </div>
             <div class="capacity-bar">
               <div class="capacity-fill ${pct >= 100 ? "full" : ""}" style="width:${pct}%"></div>
@@ -808,7 +849,7 @@ window.EcoApp = (() => {
               <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${linkedHtml}</div>
               ${
                 isCoord && s.status !== "closed"
-                  ? `<button type="button" class="btn btn-sm btn-outline" onclick="window.EcoApp.closeCarrierSlot(${s.id})">Закрыть слот</button>`
+                  ? `<button type="button" class="btn btn-sm btn-outline" onclick="window.EcoApp.closeCarrierSlot(${s.id})">${isEn ? "Close slot" : "Закрыть слот"}</button>`
                   : ""
               }
             </div>
@@ -818,10 +859,11 @@ window.EcoApp = (() => {
   }
 
   async function closeCarrierSlot(slotId) {
-    if (sandboxMode) return showToast("В sandbox-режиме изменение слотов недоступно", "error");
+    const { isEn } = I18N_H();
+    if (sandboxMode) return showToast(isEn ? "Slot edits are unavailable in demo mode" : "В демо-режиме изменение слотов недоступно", "error");
     try {
       await request(`/slots/${slotId}/close`, { method: "PATCH" });
-      showToast("Слот перевозчика закрыт", "success");
+      showToast(isEn ? "Carrier slot closed" : "Слот перевозчика закрыт", "success");
       await loadSlots();
       await loadLogistics();
     } catch (err) {
@@ -832,15 +874,29 @@ window.EcoApp = (() => {
   function renderFieldTasks() {
     const el = document.getElementById("field-tasks-list");
     if (!el) return;
+    const { isEn, tr } = I18N_H();
     const badge = document.getElementById("tasks-count-badge");
-    if (badge) badge.textContent = pluralRu(fieldTasksCache.length, "задание", "задания", "заданий");
+    if (badge) {
+      badge.textContent = isEn
+        ? `${fieldTasksCache.length} ${fieldTasksCache.length === 1 ? "task" : "tasks"}`
+        : pluralRu(fieldTasksCache.length, "задание", "задания", "заданий");
+    }
 
     if (!fieldTasksCache.length) {
-      el.innerHTML = '<div class="empty-state">Полевых заданий пока нет.</div>';
+      el.innerHTML = `<div class="empty-state">${isEn ? "No field tasks yet." : "Полевых заданий пока нет."}</div>`;
       return;
     }
 
     const canCreateTeam = currentUser && ["executor", "coordinator", "client", "admin"].includes(currentUser.role);
+    const maxLbl = isEn ? "max." : "макс.";
+    const pplLbl = isEn ? "volunteers" : "чел.";
+    const joinLbl = isEn ? "Join" : "Вступить";
+    const dateLbl = isEn ? "Date:" : "Дата:";
+    const needLbl = isEn ? "Needed:" : "Требуется:";
+    const pointLbl = isEn ? "Point" : "Точка";
+    const formCrewLbl = isEn ? "+ Form crew" : "+ Сформировать бригаду";
+    const noCrewsLbl = isEn ? "No crews formed yet." : "Бригады ещё не сформированы.";
+
     el.innerHTML = fieldTasksCache
       .map((t) => {
         const teams = teamsByTask[t.id] || [];
@@ -850,34 +906,34 @@ window.EcoApp = (() => {
                 (tm) => `
               <div class="team-row">
                 <div>
-                  <strong>${esc(tm.name || `Бригада #${tm.id}`)}</strong>
-                  <span class="mono muted-note"> · макс. ${tm.max_members} чел.</span>
+                  <strong>${esc(tm.name ? tr(tm.name) : `${isEn ? "Crew" : "Бригада"} #${tm.id}`)}</strong>
+                  <span class="mono muted-note"> · ${maxLbl} ${tm.max_members} ${pplLbl}</span>
                 </div>
-                <button type="button" class="btn btn-sm btn-outline" onclick="window.EcoApp.joinFieldTeam(${tm.id})">Вступить</button>
+                <button type="button" class="btn btn-sm btn-outline" onclick="window.EcoApp.joinFieldTeam(${tm.id})">${joinLbl}</button>
               </div>`
               )
               .join("")
-          : '<div class="muted-note" style="margin-top:6px;">Бригады ещё не сформированы.</div>';
+          : `<div class="muted-note" style="margin-top:6px;">${noCrewsLbl}</div>`;
 
         return `
           <div class="task-card">
             <div class="task-card-top">
               <div>
-                <strong>${esc(t.title)}</strong>
-                <div class="muted-note mono">Дата: ${esc(t.date)} · Требуется: ${t.people_needed} чел.</div>
+                <strong>${esc(tr(t.title))}</strong>
+                <div class="muted-note mono">${dateLbl} ${esc(t.date)} · ${needLbl} ${t.people_needed} ${pplLbl}</div>
               </div>
               ${
                 t.eco_problem_id
-                  ? `<button type="button" class="badge badge-info mono" style="cursor:pointer;" onclick="window.EcoApp.openProblemDetail(${t.eco_problem_id})">Точка #${t.eco_problem_id}</button>`
+                  ? `<button type="button" class="badge badge-info mono" style="cursor:pointer;" onclick="window.EcoApp.openProblemDetail(${t.eco_problem_id})">${pointLbl} #${t.eco_problem_id}</button>`
                   : ""
               }
             </div>
-            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:8px;">${esc(t.description)}</p>
+            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:8px;">${esc(tr(t.description))}</p>
             <div>${teamsHtml}</div>
             ${
               canCreateTeam
                 ? `<div style="margin-top:8px;">
-                     <button type="button" class="btn btn-sm btn-outline" onclick="window.EcoApp.createFieldTeam(${t.id})">+ Сформировать бригаду</button>
+                     <button type="button" class="btn btn-sm btn-outline" onclick="window.EcoApp.createFieldTeam(${t.id})">${formCrewLbl}</button>
                    </div>`
                 : ""
             }
@@ -979,43 +1035,64 @@ window.EcoApp = (() => {
   async function loadEsgReport() {
     const list = document.getElementById("esg-cases-list");
     list.innerHTML = '<div class="skeleton-row"></div><div class="skeleton-row"></div>';
+    const { isEn, t, tr } = I18N_H();
+    const unitKg = isEn ? "kg" : "кг";
+    const unitM3 = isEn ? "m³" : "м³";
+    const unitH = isEn ? "h" : "ч";
+    const unitM = isEn ? "m" : "м";
+    const notMeasLong = isEn ? "not measured" : "не измерялось";
+    const notMeasShort = isEn ? "n/a" : "не измер.";
+
     try {
       const data = sandboxMode ? _buildSandboxEsgReport() : await request(`/problems/esg-report${_esgQuery()}`);
 
       document.getElementById("esg-confirmed").textContent = data.completed_count;
       document.getElementById("esg-kg").textContent =
-        data.actual_weight_kg !== null ? `${data.actual_weight_kg} кг` : "не измерялось";
+        data.actual_weight_kg !== null ? `${data.actual_weight_kg} ${unitKg}` : notMeasLong;
       document.getElementById("esg-vol").textContent =
-        data.actual_volume_m3 !== null ? `${data.actual_volume_m3} м³` : "не измерялось";
-      document.getElementById("esg-hours").textContent = `${data.verified_hours} ч`;
+        data.actual_volume_m3 !== null ? `${data.actual_volume_m3} ${unitM3}` : notMeasLong;
+      document.getElementById("esg-hours").textContent = `${data.verified_hours} ${unitH}`;
       document.getElementById("esg-payouts").textContent = `${data.total_payouts || 0} ₸`;
-      document.getElementById("esg-methodology").textContent = data.methodology;
+      document.getElementById("esg-methodology").textContent = t("method_text");
       const cntEl = document.getElementById("esg-cases-count");
-      if (cntEl) cntEl.textContent = pluralRu(data.verified_cases.length, "запись", "записи", "записей");
+      if (cntEl) {
+        cntEl.textContent = isEn
+          ? `${data.verified_cases.length} ${data.verified_cases.length === 1 ? "record" : "records"}`
+          : pluralRu(data.verified_cases.length, "запись", "записи", "записей");
+      }
 
       renderEsgCharts(data);
 
       if (!data.verified_cases.length) {
-        list.innerHTML = '<div class="empty-state">Нет завершённых уборок по выбранным фильтрам.</div>';
+        list.innerHTML = `<div class="empty-state">${isEn ? "No completed cleanups for the selected filters." : "Нет завершённых уборок по выбранным фильтрам."}</div>`;
         return;
       }
+
+      const hId = isEn ? "ID" : "№";
+      const hDist = isEn ? "District / Project" : "Район / Проект";
+      const hW = isEn ? "Actual Weight" : "Факт. вес";
+      const hV = isEn ? "Actual Volume" : "Факт. объём";
+      const hGps = isEn ? "GPS" : "Коорд.";
+      const hComp = isEn ? "Completed (UTC)" : "Завершено (UTC)";
+      const hAudit = isEn ? "Audit" : "Аудит";
+      const btnDossier = isEn ? "Dossier" : "Досье";
 
       const rows = data.verified_cases
         .map(
           (c) => `
           <tr>
-            <td data-label="ID" class="mono"><strong>#${c.id}</strong></td>
-            <td data-label="Район / Проект">
-              <div>${esc(c.district)}</div>
-              <div class="muted-note" style="font-size:11.5px;">${esc(c.project_name)}</div>
+            <td data-label="${hId}" class="mono"><strong>#${c.id}</strong></td>
+            <td data-label="${hDist}">
+              <div>${esc(tr(c.district))}</div>
+              <div class="muted-note" style="font-size:11.5px;">${esc(tr(c.project_name))}</div>
             </td>
-            <td data-label="Факт. вес" class="mono">${c.actual_weight_kg !== null ? c.actual_weight_kg + " кг" : "не измер."}</td>
-            <td data-label="Факт. объём" class="mono">${c.actual_volume_m3 !== null ? c.actual_volume_m3 + " м³" : "не измер."}</td>
-            <td data-label="GPS-сверка" class="mono">${c.gps_distance_m !== null && c.gps_distance_m !== undefined ? `±${c.gps_distance_m} м` : "—"}</td>
-            <td data-label="Завершено" class="mono">${esc((c.completed_at || "").slice(0, 16).replace("T", " "))}</td>
-            <td data-label="Аудит">
+            <td data-label="${hW}" class="mono">${c.actual_weight_kg !== null ? `${c.actual_weight_kg} ${unitKg}` : notMeasShort}</td>
+            <td data-label="${hV}" class="mono">${c.actual_volume_m3 !== null ? `${c.actual_volume_m3} ${unitM3}` : notMeasShort}</td>
+            <td data-label="${hGps}" class="mono">${c.gps_distance_m !== null && c.gps_distance_m !== undefined ? `±${c.gps_distance_m} ${unitM}` : "—"}</td>
+            <td data-label="${hComp}" class="mono">${esc((c.completed_at || "").slice(0, 16).replace("T", " "))}</td>
+            <td data-label="${hAudit}">
               <button type="button" class="btn btn-sm btn-outline" onclick="window.EcoApp.openProblemDetail(${c.id})">
-                Досье
+                ${btnDossier}
               </button>
             </td>
           </tr>`
@@ -1026,32 +1103,37 @@ window.EcoApp = (() => {
         <table class="ledger-table">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Район / Проект</th>
-              <th>Факт. вес</th>
-              <th>Факт. объём</th>
-              <th>GPS</th>
-              <th>Завершено (UTC)</th>
-              <th>Аудит</th>
+              <th>${hId}</th>
+              <th>${hDist}</th>
+              <th>${hW}</th>
+              <th>${hV}</th>
+              <th>${hGps}</th>
+              <th>${hComp}</th>
+              <th>${hAudit}</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
         </table>`;
     } catch (err) {
-      const code = err.status ? `HTTP ${err.status}` : "OFFLINE / NETWORK";
+      const code = err.status ? `HTTP ${err.status}` : (isEn ? "OFFLINE / NETWORK" : "НЕТ СЕТИ");
       list.innerHTML = `
         <div class="error-page-card" style="margin:16px auto;">
           <div class="error-code mono">${code}</div>
-          <h1>Не удалось загрузить ESG-отчёт</h1>
+          <h1>${isEn ? "Failed to load report" : "Не удалось загрузить отчёт"}</h1>
           <p>${esc(err.message)}</p>
           <div class="error-actions">
-            <button type="button" class="btn" onclick="window.EcoApp.loadEsgReport()">Повторить</button>
+            <button type="button" class="btn" onclick="window.EcoApp.loadEsgReport()">${isEn ? "Retry" : "Повторить"}</button>
           </div>
         </div>`;
     }
   }
 
   function renderEsgCharts(esgData) {
+    const { isEn, tr } = I18N_H();
+    const unitPts = isEn ? "pts" : "шт";
+    const doneWord = isEn ? "done" : "заверш.";
+    const unitKg = isEn ? "kg" : "кг";
+
     // Chart 1: Districts Breakdown
     const distEl = document.getElementById("chart-districts");
     if (distEl) {
@@ -1059,7 +1141,7 @@ window.EcoApp = (() => {
       const stats = districts.map((d) => {
         const items = allProblemsList.filter((p) => p.district === d);
         return {
-          name: d,
+          name: tr(d),
           done: items.filter((p) => p.status === "completed").length,
           haz: items.filter((p) => p.status === "hazardous").length,
           active: items.filter((p) => !["completed", "hazardous", "rejected"].includes(p.status)).length,
@@ -1077,7 +1159,7 @@ window.EcoApp = (() => {
               <div class="bar-row">
                 <div class="bar-row-head">
                   <span>${s.name}</span>
-                  <span class="mono">${s.total} шт (${s.done} заверш.)</span>
+                  <span class="mono">${s.total} ${unitPts} (${s.done} ${doneWord})</span>
                 </div>
                 <div class="bar-track">
                   <div class="bar-seg-done" style="width:${wDone}%"></div>
@@ -1088,29 +1170,33 @@ window.EcoApp = (() => {
           })
           .join("") +
         `<div class="chart-legend mono">
-          <span><i class="lg-dot" style="background:var(--accent)"></i> Завершено</span>
-          <span><i class="lg-dot" style="background:var(--info)"></i> В работе</span>
-          <span><i class="lg-dot" style="background:var(--danger)"></i> Опасные</span>
+          <span><i class="lg-dot" style="background:var(--accent)"></i> ${isEn ? "Completed" : "Завершено"}</span>
+          <span><i class="lg-dot" style="background:var(--info)"></i> ${isEn ? "Active" : "В работе"}</span>
+          <span><i class="lg-dot" style="background:var(--danger)"></i> ${isEn ? "Hazardous" : "Опасные"}</span>
         </div>`;
     }
 
     // Chart 2: Waste Fractions Morphology
     const fracEl = document.getElementById("chart-fractions");
     if (fracEl) {
-      const buckets = { "ПЭТ / Пластик": 0, "Стекло": 0, "Смешанный ТБО": 0, "Опасные / Строй": 0 };
+      const lblPet = isEn ? "PET / Plastic" : "ПЭТ / Пластик";
+      const lblGlass = isEn ? "Glass" : "Стекло";
+      const lblMix = isEn ? "Mixed Waste" : "Смешанные отходы";
+      const lblHaz = isEn ? "Hazardous / Debris" : "Опасные / Строй";
+      const buckets = { [lblPet]: 0, [lblGlass]: 0, [lblMix]: 0, [lblHaz]: 0 };
       allProblemsList.forEach((p) => {
         const f = (p.fractions || "").toLowerCase();
-        if (p.is_hazardous || f.includes("строит") || f.includes("хим")) buckets["Опасные / Строй"]++;
-        else if (f.includes("пэт") || f.includes("пласт")) buckets["ПЭТ / Пластик"]++;
-        else if (f.includes("стекл")) buckets["Стекло"]++;
-        else buckets["Смешанный ТБО"]++;
+        if (p.is_hazardous || f.includes("строит") || f.includes("хим") || f.includes("ртут")) buckets[lblHaz]++;
+        else if (f.includes("пэт") || f.includes("пласт")) buckets[lblPet]++;
+        else if (f.includes("стекл")) buckets[lblGlass]++;
+        else buckets[lblMix]++;
       });
       const total = Math.max(1, Object.values(buckets).reduce((a, b) => a + b, 0));
       const colors = {
-        "ПЭТ / Пластик": "#0e4d3b",
-        "Стекло": "#1a4a7c",
-        "Смешанный ТБО": "#9e5b0b",
-        "Опасные / Строй": "#a92b22",
+        [lblPet]: "#193741",
+        [lblGlass]: "#2b5f70",
+        [lblMix]: "#9b7438",
+        [lblHaz]: "#a43b31",
       };
       fracEl.innerHTML = Object.entries(buckets)
         .map(([label, cnt]) => {
@@ -1134,7 +1220,7 @@ window.EcoApp = (() => {
     if (massEl) {
       const cases = (esgData.verified_cases || []).slice(0, 5);
       if (!cases.length) {
-        massEl.innerHTML = '<div class="empty-state" style="padding:20px 8px;">Нет завершённых кейсов для сравнения сметы и факта.</div>';
+        massEl.innerHTML = `<div class="empty-state" style="padding:20px 8px;">${isEn ? "No completed cases to compare estimate vs actual." : "Нет завершённых кейсов для сравнения сметы и факта."}</div>`;
         return;
       }
       const maxKg = Math.max(20, ...cases.map((c) => Math.max(c.estimated_weight_kg || 0, c.actual_weight_kg || 0)));
@@ -1146,19 +1232,19 @@ window.EcoApp = (() => {
           return `
             <g>
               <rect x="${x}" y="${108 - estH}" width="16" height="${estH}" fill="#9da199" />
-              <rect x="${x + 18}" y="${108 - actH}" width="16" height="${actH}" fill="#0e4d3b" />
-              <text x="${x + 17}" y="124" text-anchor="middle" font-size="10" font-family="IBM Plex Mono" fill="#494d46">#${c.id}</text>
+              <rect x="${x + 18}" y="${108 - actH}" width="16" height="${actH}" fill="#193741" />
+              <text x="${x + 17}" y="124" text-anchor="middle" font-size="10" font-family="Onest, Inter, sans-serif" fill="#445960">#${c.id}</text>
             </g>`;
         })
         .join("");
       massEl.innerHTML = `
-        <svg viewBox="0 0 295 132" width="100%" height="132" role="img" aria-label="Сравнение сметного и фактического веса">
-          <line x1="10" y1="108" x2="285" y2="108" stroke="rgba(21,24,21,0.22)" stroke-width="1" />
+        <svg viewBox="0 0 295 132" width="100%" height="132" role="img" aria-label="${isEn ? "Estimated vs actual weight" : "Сравнение сметного и фактического веса"}">
+          <line x1="10" y1="108" x2="285" y2="108" stroke="rgba(25,55,65,0.22)" stroke-width="1" />
           ${bars}
         </svg>
         <div class="chart-legend mono">
-          <span><i class="lg-dot" style="background:#9da199"></i> Смета (кг)</span>
-          <span><i class="lg-dot" style="background:#0e4d3b"></i> Факт. замер (кг)</span>
+          <span><i class="lg-dot" style="background:#9da199"></i> ${isEn ? "Estimate" : "Смета"} (${unitKg})</span>
+          <span><i class="lg-dot" style="background:#193741"></i> ${isEn ? "Actual" : "Факт. замер"} (${unitKg})</span>
         </div>`;
     }
   }
@@ -1167,6 +1253,7 @@ window.EcoApp = (() => {
     const el = document.getElementById("organizations-list");
     const invWrap = document.getElementById("org-invites-wrap");
     if (!el) return;
+    const { isEn, tr } = I18N_H();
     try {
       orgsCache = sandboxMode ? SANDBOX_DATA.orgs : await request("/organizations");
       el.innerHTML = orgsCache.length
@@ -1174,13 +1261,13 @@ window.EcoApp = (() => {
             .map(
               (o) => `
             <div class="org-card">
-              <strong>${esc(o.name)}</strong>
-              <p class="muted-note" style="margin:4px 0;">${esc(o.description || "B2B-партнёр ESG")}</p>
+              <strong>${esc(tr(o.name))}</strong>
+              <p class="muted-note" style="margin:4px 0;">${esc(tr(o.description || (isEn ? "Corporate ESG partner" : "Корпоративный партнёр")))}</p>
               <div class="mono" style="font-size:11.5px;">${esc(o.contacts)}</div>
             </div>`
             )
             .join("")
-        : '<div class="empty-state">Зарегистрированных организаций пока нет.</div>';
+        : `<div class="empty-state">${isEn ? "No registered organizations yet." : "Зарегистрированных организаций пока нет."}</div>`;
 
       if (currentUser && !sandboxMode && invWrap) {
         const invites = await request("/organizations/my-invites").catch(() => []);
@@ -1191,10 +1278,10 @@ window.EcoApp = (() => {
             .map(
               (inv) => `
               <div class="alert-box alert-warn" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <span>Приглашение в организацию #${inv.org_id}</span>
+                <span>${isEn ? "Invitation to organization" : "Приглашение в организацию"} #${inv.org_id}</span>
                 <div style="display:flex;gap:6px;">
-                  <button type="button" class="btn btn-sm" onclick="window.EcoApp.respondInvite(${inv.id}, 'accepted')">Принять</button>
-                  <button type="button" class="btn btn-sm btn-danger" onclick="window.EcoApp.respondInvite(${inv.id}, 'reject')">Отклонить</button>
+                  <button type="button" class="btn btn-sm" onclick="window.EcoApp.respondInvite(${inv.id}, 'accepted')">${isEn ? "Accept" : "Принять"}</button>
+                  <button type="button" class="btn btn-sm btn-danger" onclick="window.EcoApp.respondInvite(${inv.id}, 'reject')">${isEn ? "Decline" : "Отклонить"}</button>
                 </div>
               </div>`
             )
@@ -1204,7 +1291,7 @@ window.EcoApp = (() => {
         }
       }
     } catch {
-      el.innerHTML = '<div class="empty-state">Реестр организаций временно недоступен.</div>';
+      el.innerHTML = `<div class="empty-state">${isEn ? "Organizations registry temporarily unavailable." : "Реестр организаций временно недоступен."}</div>`;
     }
   }
 
@@ -1248,6 +1335,7 @@ window.EcoApp = (() => {
   function renderStateMachineDiagram() {
     const el = document.getElementById("state-machine-diagram");
     if (!el) return;
+    const { isEn, sm } = I18N_H();
     const counts = {};
     allProblemsList.forEach((p) => {
       counts[p.status] = (counts[p.status] || 0) + 1;
@@ -1257,7 +1345,7 @@ window.EcoApp = (() => {
     const branchFlow = ["rework", "hazardous", "rejected"];
 
     const nodeHtml = (st) => {
-      const m = STATUS_META[st] || STATUS_META.reported;
+      const m = sm(st);
       return `
         <button type="button" class="sm-node" onclick="window.EcoApp.jumpToStatusFilter('${st}')">
           <span class="badge ${m.cls} mono">${m.code}</span>
@@ -1267,9 +1355,9 @@ window.EcoApp = (() => {
     };
 
     el.innerHTML =
-      mainFlow.map((st, idx) => nodeHtml(st) + (idx < mainFlow.length - 1 ? '<span class="sm-arrow mono">-&gt;</span>' : "")).join("") +
+      mainFlow.map((st, idx) => nodeHtml(st) + (idx < mainFlow.length - 1 ? '<span class="sm-arrow mono">→</span>' : "")).join("") +
       `<div class="sm-branch">
-         <span class="mono muted-note" style="align-self:center;">Ветви:</span>
+         <span class="mono muted-note" style="align-self:center;">${isEn ? "Branches:" : "Ветви:"}</span>
          ${branchFlow.map(nodeHtml).join("")}
        </div>`;
   }
@@ -1283,6 +1371,7 @@ window.EcoApp = (() => {
   async function loadAuditLogs() {
     const el = document.getElementById("audit-logs-list");
     if (!el) return;
+    const { isEn } = I18N_H();
     if (sandboxMode) {
       auditLogsCache = SANDBOX_DATA.audit;
       filterAuditLogs();
@@ -1293,41 +1382,52 @@ window.EcoApp = (() => {
       auditLogsCache = await request("/users/audit-logs?limit=150");
       filterAuditLogs();
     } catch (err) {
-      el.innerHTML = `<div class="empty-state">${esc(err.message)} — Журнал аудита доступен ролям Координатор и Администратор.</div>`;
+      el.innerHTML = `<div class="empty-state">${esc(err.message)} — ${isEn ? "Audit log is restricted to Coordinator and Administrator roles." : "Журнал аудита доступен ролям Координатор и Администратор."}</div>`;
     }
   }
 
   function filterAuditLogs() {
     const el = document.getElementById("audit-logs-list");
     if (!el) return;
+    const { isEn, tr } = I18N_H();
+    const actLbl = (a) => (window.EcoI18n ? window.EcoI18n.actionLabel(a) : a);
+    const roleLbl = (r) => (window.EcoI18n ? window.EcoI18n.roleLabel(r) : r);
     const q = (document.getElementById("audit-search")?.value || "").trim().toLowerCase();
     const act = document.getElementById("audit-action-filter")?.value || "";
 
     const rows = auditLogsCache.filter((l) => {
       if (act && l.action !== act) return false;
       if (q) {
-        const hay = `${l.action} ${l.entity_type} ${l.entity_id || ""} ${l.reason || ""} ${l.role}`.toLowerCase();
+        const hay = `${l.action} ${actLbl(l.action)} ${l.entity_type} ${l.entity_id || ""} ${l.reason || ""} ${l.role}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
 
     if (!rows.length) {
-      el.innerHTML = '<div class="empty-state">Записей аудита по выбранным фильтрам нет.</div>';
+      el.innerHTML = `<div class="empty-state">${isEn ? "No audit entries match the current filters." : "Записей аудита по выбранным фильтрам нет."}</div>`;
       return;
     }
+
+    const hLog = isEn ? "Log" : "Запись";
+    const hTime = isEn ? "Time (UTC)" : "Время (UTC)";
+    const hActor = isEn ? "Actor" : "Субъект";
+    const hEvent = isEn ? "Event" : "Событие";
+    const hEntity = isEn ? "Entity" : "Объект";
+    const hTrans = isEn ? "Transition" : "Переход";
+    const hReason = isEn ? "Reason" : "Основание";
 
     el.innerHTML = `
       <table class="ledger-table">
         <thead>
           <tr>
-            <th>Log</th>
-            <th>Время (UTC)</th>
-            <th>Субъект</th>
-            <th>Событие</th>
-            <th>Объект</th>
-            <th>Переход</th>
-            <th>Основание</th>
+            <th>${hLog}</th>
+            <th>${hTime}</th>
+            <th>${hActor}</th>
+            <th>${hEvent}</th>
+            <th>${hEntity}</th>
+            <th>${hTrans}</th>
+            <th>${hReason}</th>
           </tr>
         </thead>
         <tbody>
@@ -1335,13 +1435,13 @@ window.EcoApp = (() => {
             .map(
               (l) => `
             <tr>
-              <td data-label="Log" class="mono">#${l.id}</td>
-              <td data-label="Время" class="mono">${esc((l.timestamp || "").slice(0, 19).replace("T", " "))}</td>
-              <td data-label="Субъект" class="mono">${l.user_id ? `UID:${l.user_id}` : "ANON"} · ${esc(l.role)}</td>
-              <td data-label="Событие" class="mono"><strong>${esc(l.action)}</strong></td>
-              <td data-label="Объект" class="mono">${esc(l.entity_type)} #${l.entity_id ?? "—"}</td>
-              <td data-label="Переход" class="mono">${esc(l.old_value || "∅")} → ${esc(l.new_value || "∅")}</td>
-              <td data-label="Основание">${esc(l.reason || "—")}</td>
+              <td data-label="${hLog}" class="mono">#${l.id}</td>
+              <td data-label="${hTime}" class="mono">${esc((l.timestamp || "").slice(0, 19).replace("T", " "))}</td>
+              <td data-label="${hActor}" class="mono">${l.user_id ? `${isEn ? "UID" : "УЗ"}:${l.user_id}` : (isEn ? "ANON" : "ГОСТЬ")} · ${esc(roleLbl(l.role))}</td>
+              <td data-label="${hEvent}" class="mono"><strong>${esc(actLbl(l.action))}</strong></td>
+              <td data-label="${hEntity}" class="mono">${esc(tr(l.entity_type))} #${l.entity_id ?? "—"}</td>
+              <td data-label="${hTrans}" class="mono">${esc(tr(l.old_value || "∅"))} → ${esc(tr(l.new_value || "∅"))}</td>
+              <td data-label="${hReason}">${esc(tr(l.reason || "—"))}</td>
             </tr>`
             )
             .join("")}
@@ -1518,14 +1618,24 @@ window.EcoApp = (() => {
   function _renderStepper(status) {
     const stepper = document.getElementById("pd-lifecycle-stepper");
     if (!stepper) return;
-    const steps = [
-      ["reported", "01. Фиксация"],
-      ["verified", "02. Проверка"],
-      ["assigned", "03. Слот ТБО"],
-      ["in_progress", "04. Уборка"],
-      ["review_pending", "05. Приёмка"],
-      ["completed", "06. ESG-зачёт"],
-    ];
+    const { isEn } = I18N_H();
+    const steps = isEn
+      ? [
+          ["reported", "01. Reported"],
+          ["verified", "02. Verified"],
+          ["assigned", "03. Haul Slot"],
+          ["in_progress", "04. Cleanup"],
+          ["review_pending", "05. Review"],
+          ["completed", "06. ESG Done"],
+        ]
+      : [
+          ["reported", "01. Фиксация"],
+          ["verified", "02. Проверка"],
+          ["assigned", "03. Слот вывоза"],
+          ["in_progress", "04. Уборка"],
+          ["review_pending", "05. Приёмка"],
+          ["completed", "06. Зачёт"],
+        ];
 
     const idxMap = Object.fromEntries(steps.map((s, i) => [s[0], i]));
     const curIdx = idxMap[status] ?? -1;
@@ -1547,15 +1657,16 @@ window.EcoApp = (() => {
     if (!p) return;
     currentProblemId = probId;
     window.EcoMap.closePopups();
+    const { isEn, tr, sm } = I18N_H();
 
-    const meta = STATUS_META[p.status] || STATUS_META.reported;
-    document.getElementById("pd-title").textContent = `Заявка #${p.id} · ${p.district}`;
+    const meta = sm(p.status);
+    document.getElementById("pd-title").textContent = `${isEn ? "Request" : "Заявка"} #${p.id} · ${tr(p.district)}`;
     const badge = document.getElementById("pd-status-badge");
     badge.textContent = `${meta.code} · ${meta.text}`;
     badge.className = "badge " + meta.cls;
 
     document.getElementById("pd-hazard-badge").style.display = p.is_hazardous ? "inline-flex" : "none";
-    document.getElementById("pd-confirm-badge").textContent = `Подтверждений: ${p.confirmations_count || 1}`;
+    document.getElementById("pd-confirm-badge").textContent = `${isEn ? "Confirmations" : "Подтверждений"}: ${p.confirmations_count || 1}`;
     _renderStepper(p.status);
 
     const beforeUrl = resolveMediaUrl(p.photo_path);
@@ -1580,39 +1691,46 @@ window.EcoApp = (() => {
       photoWrap.style.display = "none";
     }
 
-    document.getElementById("pd-fractions").textContent = p.fractions || "ТБО";
-    document.getElementById("pd-scale").textContent = p.scale_label || "Мало";
-    document.getElementById("pd-inventory").textContent =
-      `${p.bags_120l || 2} меш. (120 л), ${p.gloves_pairs || 2} пар перч.`;
-    document.getElementById("pd-addr").textContent = `${p.district} · ${p.coordinates}`;
-    document.getElementById("pd-slot").textContent = p.carrier_slot || "Не назначен";
+    const unitKg = isEn ? "kg" : "кг";
+    const unitM3 = isEn ? "m³" : "м³";
+    const unitM = isEn ? "m" : "м";
+    const unitH = isEn ? "h" : "ч";
+
+    document.getElementById("pd-fractions").textContent = tr(p.fractions || (isEn ? "Mixed Waste" : "Смешанные отходы"));
+    document.getElementById("pd-scale").textContent = tr(p.scale_label || (isEn ? "Small" : "Мало"));
+    document.getElementById("pd-inventory").textContent = isEn
+      ? `${p.bags_120l || 2} bags (120 L), ${p.gloves_pairs || 2} pairs gloves`
+      : `${p.bags_120l || 2} меш. (120 л), ${p.gloves_pairs || 2} пар перч.`;
+    document.getElementById("pd-addr").textContent = `${tr(p.district)} · ${p.coordinates}`;
+    document.getElementById("pd-slot").textContent = p.carrier_slot ? tr(p.carrier_slot) : (isEn ? "Not assigned" : "Не назначен");
     document.getElementById("pd-actual").textContent =
       p.actual_weight_kg !== null && p.actual_weight_kg !== undefined
-        ? `${p.actual_weight_kg} кг / ${p.actual_volume_m3 ?? "—"} м³`
-        : `не измерялось (смета: ${p.estimated_weight_kg} кг)`;
+        ? `${p.actual_weight_kg} ${unitKg} / ${p.actual_volume_m3 ?? "—"} ${unitM3}`
+        : `${isEn ? "not measured (est.:" : "не измерялось (смета:"} ${p.estimated_weight_kg} ${unitKg})`;
 
     document.getElementById("pd-hash-before").textContent = shortHash(p.photo_hash);
     document.getElementById("pd-hash-after").textContent = shortHash(p.after_photo_hash);
     document.getElementById("pd-gps-delta").textContent =
       p.gps_distance_m !== null && p.gps_distance_m !== undefined
-        ? `${p.gps_distance_m} м (${p.gps_distance_m <= 50 ? "НОРМА ≤50м" : "ПРЕВЫШЕНИЕ"})`
-        : "не проверялось";
+        ? `${p.gps_distance_m} ${unitM} (${p.gps_distance_m <= 50 ? (isEn ? "OK ≤50m" : "НОРМА ≤50м") : (isEn ? "EXCEEDED" : "ПРЕВЫШЕНИЕ")})`
+        : (isEn ? "not checked" : "не проверялось");
     document.getElementById("pd-server-ts").textContent = p.after_server_timestamp
       ? p.after_server_timestamp.slice(0, 19).replace("T", " ")
       : "—";
     document.getElementById("pd-exif-ts").textContent = p.exif_timestamp || "—";
+    const workModeLbl = p.work_mode === "paid" ? (isEn ? "paid" : "оплата") : (isEn ? "volunteer" : "волонтёр");
     document.getElementById("pd-work-meta").textContent = p.work_mode
-      ? `${p.work_mode} (${p.work_mode === "paid" ? p.payout_amount + " ₸" : p.volunteer_hours + " ч"})`
-      : `${p.payout_amount || 2500} ₸ / ${p.volunteer_hours || 1.5} ч`;
+      ? `${workModeLbl} (${p.work_mode === "paid" ? p.payout_amount + " ₸" : p.volunteer_hours + " " + unitH})`
+      : `${p.payout_amount || 2500} ₸ / ${p.volunteer_hours || 1.5} ${unitH}`;
 
     const commentBox = document.getElementById("pd-comment-box");
     if (p.rejection_reason || p.rework_comment || p.hazard_reason) {
       commentBox.style.display = "block";
       commentBox.textContent = p.rejection_reason
-        ? `Причина отклонения: ${p.rejection_reason}`
+        ? `${isEn ? "Rejection reason" : "Причина отклонения"}: ${tr(p.rejection_reason)}`
         : p.rework_comment
-        ? `Комментарий на доработку: ${p.rework_comment}`
-        : `Опасные отходы: ${p.hazard_reason}`;
+        ? `${isEn ? "Rework comment" : "Комментарий на доработку"}: ${tr(p.rework_comment)}`
+        : `${isEn ? "Hazardous waste" : "Опасные отходы"}: ${tr(p.hazard_reason)}`;
     } else {
       commentBox.style.display = "none";
     }
@@ -1627,7 +1745,7 @@ window.EcoApp = (() => {
     const takeWrap = document.getElementById("pd-take-wrap");
     if (p.status === "assigned" && isExec) {
       document.getElementById("pd-payout-val").textContent = p.payout_amount || 2500;
-      document.getElementById("pd-hours-val").textContent = p.volunteer_hours || 1.5;
+      document.getElementById("pd-hours-val").textContent = `${p.volunteer_hours || 1.5} ${unitH}`;
       takeWrap.style.display = "flex";
     } else {
       takeWrap.style.display = "none";
@@ -1784,26 +1902,13 @@ window.EcoApp = (() => {
   function openLegalModal(kind) {
     const title = document.getElementById("legal-title");
     const body = document.getElementById("legal-body");
+    const { t } = I18N_H();
     if (kind === "privacy") {
-      title.textContent = "Политика обработки персональных данных";
-      body.innerHTML = `
-        <p>Настоящая Политика определяет порядок сбора, хранения и защиты персональных данных пользователей платформы EcoVolunteers в соответствии с Законом Республики Казахстан от 21 мая 2013 года № 94-V «О персональных данных и их защите».</p>
-        <h4>1. Состав обрабатываемых данных</h4>
-        <p>При использовании сервиса обрабатываются: адрес электронной почты, ФИО и номер телефона (при добровольной регистрации), технический идентификатор устройства (device_id) для анонимных обращений, геокоординаты точек загрязнения и фотоматериалы «До» и «После».</p>
-        <h4>2. Цели обработки</h4>
-        <p>Данные используются исключительно для координации уборки и вывоза ТБО, проверки достоверности выполненных работ (GPS-сверка в радиусе 50 м, SHA-256 контроль медиафайлов), расчёта вознаграждения исполнителей и формирования верифицированной B2B ESG-отчётности.</p>
-        <h4>3. Защита и хранение</h4>
-        <p>Сессионные токены передаются через защищённые httpOnly cookies (SameSite=Strict). Доступ к журналу аудита (audit_logs) ограничен ролями coordinator и admin.</p>
-      `;
+      title.textContent = t("legal_privacy_title");
+      body.innerHTML = t("legal_privacy_html");
     } else {
-      title.textContent = "Публичная оферта на оказание услуг по очистке территорий и вывозу отходов";
-      body.innerHTML = `
-        <p>г. Алматы, редакция от 05.12.2026 г. Настоящий документ является официальным предложением (публичной офертой) оператора платформы EcoVolunteers в соответствии со ст. 395 и ст. 683 ГК РК.</p>
-        <h4>1. Предмет договора</h4>
-        <p>Исполнитель обязуется организовать точечную очистку указанной территории, обеспечить вывоз собранных отходов в рамках подтверждённого слота перевозчика ТБО и предоставить верифицированный ESG-отчёт (CSV/PDF).</p>
-        <h4>2. Порядок приёмки и аудит «До / После»</h4>
-        <p>Услуга считается оказанной только после перевода заявки в статус completed: при наличии исходного фото «До», фото «После» с GPS-отклонением не более 50 метров, прохождения проверки координатором и подтверждения фактического вывоза. Фактический вес и объём указываются только при реальном замере.</p>
-      `;
+      title.textContent = t("legal_offer_title");
+      body.innerHTML = t("legal_offer_html");
     }
     document.getElementById("legal-modal").style.display = "flex";
   }
@@ -1844,18 +1949,20 @@ window.EcoApp = (() => {
   }
 
   function renderAdminUsers(users) {
+    const roleKeys = ["resident", "executor", "coordinator", "client", "admin"];
+    const roleLbl = (r) => (window.EcoI18n ? window.EcoI18n.roleLabel(r) : r);
     document.getElementById("admin-users-list").innerHTML = users
       .map(
         (u) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-body);border:1px solid var(--border);border-radius:2px;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-body);border:1px solid var(--border);border-radius:6px;gap:10px;">
           <div>
             <strong>${esc(u.NS)}</strong>
             <div class="muted-note mono" style="font-size:11.5px;">${esc(u.Email)} · ${esc(u.Phone)}</div>
           </div>
-          <select aria-label="Роль пользователя ${esc(u.NS)}" onchange="window.EcoApp.changeUserRole(${u.id}, this.value)"
-            style="padding:7px;border-radius:2px;border:1px solid var(--border-strong);background:#fff;min-height:36px;">
-            ${Object.entries(ROLE_LABELS)
-              .map(([k, v]) => `<option value="${k}" ${u.role === k ? "selected" : ""}>${v}</option>`)
+          <select aria-label="${esc(u.NS)}" onchange="window.EcoApp.changeUserRole(${u.id}, this.value)"
+            style="padding:7px;border-radius:6px;border:1px solid var(--border-strong);background:#fff;min-height:36px;">
+            ${roleKeys
+              .map((k) => `<option value="${k}" ${u.role === k ? "selected" : ""}>${roleLbl(k)}</option>`)
               .join("")}
           </select>
         </div>`
@@ -2142,8 +2249,8 @@ window.EcoApp = (() => {
         if (headerUser && window.EcoI18n) headerUser.textContent = window.EcoI18n.t("btn_login_default");
       }
       if (allProblemsList.length) {
-        window.EcoMap.renderMarkers(allProblemsList, openProblemDetail);
-        renderDispatchRail();
+        renderMapAndRail();
+        renderStatusStrip(allProblemsList);
         applyProblemFilters();
       }
       loadSlots();
@@ -2161,86 +2268,11 @@ window.EcoApp = (() => {
     });
 
     function sweepDynamicI18n() {
-      if (!window.EcoI18n) return;
-      const isEn = window.EcoI18n.getLang() === "en";
-      const MAP_EN = [
-        ["Очередь точек", "Point Queue"],
-        ["Открыть досье", "Open dossier"],
-        ["Локация", "Locate"],
-        ["На карте", "Locate"],
-        ["Слот не назначен", "No slot assigned"],
-        ["не назначен", "not assigned"],
-        ["Слот:", "Slot:"],
-        ["Оценка:", "Est.:"],
-        ["Факт:", "Actual:"],
-        ["подтв.", "conf."],
-        ["меш.", "bags"],
-        ["мест", "seats"],
-        ["заданий", "tasks"],
-        ["задания", "tasks"],
-        ["задание", "task"],
-        ["Зафиксирована", "Reported"],
-        ["Проверена", "Verified"],
-        ["Назначен слот", "Slot assigned"],
-        ["В работе", "In progress"],
-        ["На проверке", "Review pending"],
-        ["На доработке", "Rework"],
-        ["Вывоз подтверждён", "Pickup confirmed"],
-        ["Опасные отходы", "Hazardous waste"],
-        ["Отклонена", "Rejected"],
-        ["Закрыть", "Close"],
-        ["Свободно", "Open"],
-        ["Заполнен", "Full"],
-        ["Закрыт", "Closed"],
-        ["не измерялось", "not measured"],
-        ["кг", "kg"],
-        ["ч", "h"],
-      ];
-      const MAP_RU = [
-        ["SANDBOX", "Демо-режим"],
-        ["API", "Сервер"],
-        ["ESG", "Эко-аудит"],
-        ["B2B", "Бизнес"],
-        ["GPS", "Координаты"],
-        ["SHA-256", "Цифровой отпечаток"],
-        ["CSV", "таблицу"],
-        ["PDF", "документ"],
-        ["OSM", "Карта улиц"],
-        ["RPT", "ЗАЯВ"],
-        ["VRF", "ПРОВ"],
-        ["ASN", "СЛОТ"],
-        ["WRK", "РАБ"],
-        ["REV", "ПРИЁМ"],
-        ["RWK", "ДОРАБ"],
-        ["CMP", "ГОТ"],
-        ["HAZ", "ОПАСН"],
-        ["REJ", "ОТКЛ"],
-        ["EcoVolunteers", "ЭкоВолонтёры"],
-        ["GreenLine Almaty", "Зелёная Линия Алматы"],
-        ["TechCorp", "ТехКорп"],
-      ];
-      const dict = isEn ? MAP_EN : MAP_RU;
-      const root = document.querySelector("main");
-      if (!root) return;
-      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-      let node;
-      while ((node = walker.nextNode())) {
-        let txt = node.nodeValue;
-        if (!txt || !txt.trim()) continue;
-        let next = window.EcoI18n.tr(txt);
-        for (const [src, dst] of dict) {
-          if (next.includes(src)) next = next.split(src).join(dst);
-        }
-        if (next !== txt) node.nodeValue = next;
+      // Dynamic components re-render directly via window.EcoI18n inside eco:langchange.
+      if (currentProblemId && document.getElementById("problem-detail-modal")?.style.display === "flex") {
+        openProblemDetail(currentProblemId);
       }
     }
-
-    const mo = new MutationObserver(() => {
-      clearTimeout(mo._t);
-      mo._t = setTimeout(sweepDynamicI18n, 60);
-    });
-    const mainEl = document.querySelector("main");
-    if (mainEl) mo.observe(mainEl, { childList: true, subtree: true });
 
     window.EcoMap.init();
     checkAuthStatus();

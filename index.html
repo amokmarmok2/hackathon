@@ -473,8 +473,8 @@
         </div>
 
         <div class="filters-bar">
-          <input type="date" id="esg-date-from" aria-label="Дата с" onchange="window.EcoApp.loadEsgReport()" />
-          <input type="date" id="esg-date-to" aria-label="Дата по" onchange="window.EcoApp.loadEsgReport()" />
+          <input type="text" id="esg-date-from" data-i18n-placeholder="date_from_ph" placeholder="Дата с (ДД.ММ.ГГГГ)" aria-label="Дата с" onfocus="this.type='date'" onblur="if(!this.value)this.type='text'" onchange="window.EcoApp.loadEsgReport()" />
+          <input type="text" id="esg-date-to" data-i18n-placeholder="date_to_ph" placeholder="Дата по (ДД.ММ.ГГГГ)" aria-label="Дата по" onfocus="this.type='date'" onblur="if(!this.value)this.type='text'" onchange="window.EcoApp.loadEsgReport()" />
           <select id="esg-district" aria-label="Район отчета" onchange="window.EcoApp.loadEsgReport()">
             <option value="" data-i18n="filter_all_districts">Все районы</option>
             <option value="Алмалинский" data-i18n="dist_alm">Алмалинский</option>
@@ -483,24 +483,24 @@
             <option value="Центр" data-i18n="dist_ctr">Центр</option>
           </select>
           <select id="esg-project" aria-label="Проект отчета" onchange="window.EcoApp.loadEsgReport()">
-            <option value="">Все проекты</option>
-            <option value="Пилот Алматы">Пилот Алматы</option>
-            <option value="Чистый Есентай">Чистый Есентай</option>
+            <option value="" data-i18n="filter_all_projects">Все проекты</option>
+            <option value="Пилот Алматы" data-i18n="proj_pilot">Пилот Алматы</option>
+            <option value="Чистый Есентай" data-i18n="proj_esentai">Чистый Есентай</option>
           </select>
-          <button type="button" class="btn btn-outline" onclick="window.EcoApp.resetEsgFilters()">Сбросить</button>
+          <button type="button" class="btn btn-outline" data-i18n="btn_reset" onclick="window.EcoApp.resetEsgFilters()">Сбросить</button>
         </div>
 
         <div class="kpi-strip kpi-strip-5">
           <div class="kpi-cell">
-            <div class="kpi-label" data-i18n="kpi_done">Подтверждено вывозов</div>
+            <div class="kpi-label" data-i18n="kpi_done">Завершённых уборок</div>
             <div class="kpi-val" id="esg-confirmed">0</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label" data-i18n="kpi_actual_kg">Факт. вес (кг)</div>
+            <div class="kpi-label" data-i18n="kpi_actual_kg">Факт. вес</div>
             <div class="kpi-val" id="esg-kg">не измерялось</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label" data-i18n="kpi_actual_m3">Факт. объём (м³)</div>
+            <div class="kpi-label" data-i18n="kpi_actual_m3">Факт. объём</div>
             <div class="kpi-val" id="esg-vol">не измерялось</div>
           </div>
           <div class="kpi-cell">
@@ -508,7 +508,7 @@
             <div class="kpi-val" id="esg-hours">0 ч</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label" data-i18n="kpi_est_kg">Выплаты подрядчикам</div>
+            <div class="kpi-label" data-i18n="kpi_payouts">Выплаты подрядчикам</div>
             <div class="kpi-val" id="esg-payouts">0 ₸</div>
           </div>
         </div>
@@ -546,7 +546,7 @@
         <div class="esg-lower-grid">
           <div>
             <div class="subhead-row">
-              <h3>Подтверждённые кейсы «До / После»</h3>
+              <h3 data-i18n="esg_cases_title">Подтверждённые кейсы «До / После»</h3>
               <span class="mono sub-count" id="esg-cases-count">0 записей</span>
             </div>
             <div class="ledger-wrap" id="esg-cases-list"></div>
@@ -555,17 +555,17 @@
           <div class="panel-box">
             <div class="panel-head">
               <div>
-                <span class="eyebrow mono">B2B КОНТУР</span>
-                <h3>Организации и приглашения</h3>
+                <span class="eyebrow mono" data-i18n="orgs_eyebrow">БИЗНЕС-КОНТУР</span>
+                <h3 data-i18n="orgs_title">Организации и приглашения</h3>
               </div>
               <button type="button" class="btn btn-sm btn-outline" onclick="window.EcoApp.openOrgModal()">
                 <svg class="icon"><use href="#ic-building" /></svg>
-                <span>+ Организация</span>
+                <span data-i18n="btn_reg_org">+ Организация</span>
               </button>
             </div>
             <div id="org-invites-wrap" style="display:none;margin-bottom:14px;"></div>
             <div id="organizations-list" class="orgs-list">
-              <div class="empty-state">Загрузка реестра организаций...</div>
+              <div class="empty-state" data-i18n="orgs_loading">Загрузка реестра организаций...</div>
             </div>
           </div>
         </div>
@@ -629,10 +629,10 @@
         <span class="mono" data-i18n="footer_coords">АЛМАТЫ · 43.2389° с. ш., 76.8897° в. д.</span>
       </div>
       <div class="footer-links">
-        <button type="button" class="btn-link" onclick="window.EcoApp.openLegalModal('privacy')">
+        <button type="button" class="btn-link" data-i18n="footer_privacy" onclick="window.EcoApp.openLegalModal('privacy')">
           Политика обработки данных
         </button>
-        <button type="button" class="btn-link" onclick="window.EcoApp.openLegalModal('offer')">
+        <button type="button" class="btn-link" data-i18n="footer_terms" onclick="window.EcoApp.openLegalModal('offer')">
           Публичная оферта
         </button>
       </div>
@@ -654,80 +654,80 @@
     <!-- SIDEBAR: ПРОФИЛЬ И ВХОД -->
     <aside id="sidebar" aria-label="Панель профиля">
       <div class="sidebar-top">
-        <span class="eyebrow mono">ИДЕНТИФИКАЦИЯ И ДОСТУП</span>
+        <span class="eyebrow mono" data-i18n="sb_eyebrow">ИДЕНТИФИКАЦИЯ И ДОСТУП</span>
         <button type="button" class="close-btn" aria-label="Закрыть панель" onclick="window.EcoApp.toggleSidebar()">
           <svg class="icon"><use href="#ic-close" /></svg>
         </button>
       </div>
 
       <div id="login-section">
-        <h2>Вход в систему</h2>
+        <h2 data-i18n="sb_login_title">Вход в систему</h2>
         <form class="auth-form" id="quick-email-form">
           <div class="form-group">
-            <label for="quick-email-input">Быстрый вход / регистрация по почте</label>
+            <label for="quick-email-input" data-i18n="sb_quick_email_lbl">Быстрый вход / регистрация по почте</label>
             <input type="email" id="quick-email-input" placeholder="name@example.com" required />
           </div>
           <div id="quick-email-code-wrap" style="display:none;flex-direction:column;gap:8px;">
             <div class="form-group">
-              <label for="quick-email-code">Код из письма (6 цифр)</label>
+              <label for="quick-email-code" data-i18n="sb_code_lbl">Код из письма (6 цифр)</label>
               <input type="text" id="quick-email-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456" />
             </div>
-            <button type="button" class="btn" onclick="window.EcoApp.verifyQuickEmail()">Подтвердить и войти</button>
+            <button type="button" class="btn" data-i18n="sb_verify_code_btn" onclick="window.EcoApp.verifyQuickEmail()">Подтвердить и войти</button>
           </div>
-          <button type="submit" class="btn" id="quick-email-send-btn">Получить код на почту</button>
+          <button type="submit" class="btn" id="quick-email-send-btn" data-i18n="sb_get_code_btn">Получить код на почту</button>
         </form>
 
         <hr class="hairline-sep" />
 
         <form class="auth-form" id="login-form">
           <div class="form-group">
-            <label for="login-email">Email</label>
+            <label for="login-email" data-i18n="sb_email">Электронная почта</label>
             <input type="email" id="login-email" required />
           </div>
           <div class="form-group">
-            <label for="login-password">Пароль</label>
+            <label for="login-password" data-i18n="sb_password">Пароль</label>
             <input type="password" id="login-password" required />
           </div>
-          <button type="submit" class="btn btn-outline">Войти по паролю</button>
-          <button type="button" class="btn-link" onclick="window.EcoApp.switchAuth('register')">
+          <button type="submit" class="btn btn-outline" data-i18n="sb_login_pwd_btn">Войти по паролю</button>
+          <button type="button" class="btn-link" data-i18n="sb_reg_pwd_btn" onclick="window.EcoApp.switchAuth('register')">
             Регистрация с паролем
           </button>
         </form>
 
         <div class="demo-accounts-box">
-          <div class="eyebrow mono" style="margin-bottom:6px;">ДЕМО-АККАУНТЫ (SEED.PY)</div>
+          <div class="eyebrow mono" style="margin-bottom:6px;" data-i18n="sb_quick_eyebrow">ДЕМО-АККАУНТЫ ДЛЯ ПРОВЕРКИ</div>
           <div class="demo-accounts-grid">
-            <button type="button" class="demo-role-btn" onclick="window.EcoApp.fillDemoLogin('resident@eco.kz','DemoPass123!')">Житель</button>
-            <button type="button" class="demo-role-btn" onclick="window.EcoApp.fillDemoLogin('executor@eco.kz','DemoPass123!')">Исполнитель</button>
-            <button type="button" class="demo-role-btn" onclick="window.EcoApp.fillDemoLogin('coordinator@eco.kz','DemoPass123!')">Координатор</button>
-            <button type="button" class="demo-role-btn" onclick="window.EcoApp.fillDemoLogin('client@eco.kz','DemoPass123!')">Заказчик ESG</button>
-            <button type="button" class="demo-role-btn" onclick="window.EcoApp.fillDemoLogin('admin@eco.kz','AdminPass123!')">Администратор</button>
+            <button type="button" class="demo-role-btn" data-i18n="role_resident" onclick="window.EcoApp.fillDemoLogin('resident@eco.kz','DemoPass123!')">Житель</button>
+            <button type="button" class="demo-role-btn" data-i18n="role_executor" onclick="window.EcoApp.fillDemoLogin('executor@eco.kz','DemoPass123!')">Исполнитель</button>
+            <button type="button" class="demo-role-btn" data-i18n="role_coordinator" onclick="window.EcoApp.fillDemoLogin('coordinator@eco.kz','DemoPass123!')">Координатор</button>
+            <button type="button" class="demo-role-btn" data-i18n="role_client" onclick="window.EcoApp.fillDemoLogin('client@eco.kz','DemoPass123!')">Заказчик</button>
+            <button type="button" class="demo-role-btn" data-i18n="role_admin" onclick="window.EcoApp.fillDemoLogin('admin@eco.kz','AdminPass123!')">Администратор</button>
           </div>
         </div>
       </div>
 
       <div id="register-section" style="display:none">
-        <h2>Регистрация (Житель)</h2>
-        <p class="muted-note">Повышение роли до Исполнителя или Координатора выполняется администратором.</p>
+        <h2 data-i18n="sb_reg_title">Регистрация (Житель)</h2>
+        <p class="muted-note" data-i18n="sb_reg_note">Повышение роли до Исполнителя или Координатора выполняется администратором.</p>
         <form class="auth-form" id="register-form">
           <div class="form-group">
-            <label for="reg-ns">ФИО</label>
+            <label for="reg-ns" data-i18n="sb_fio">Имя и фамилия</label>
             <input type="text" id="reg-ns" required />
           </div>
           <div class="form-group">
-            <label for="reg-phone">Телефон (+7XXXXXXXXXX)</label>
+            <label for="reg-phone" data-i18n="sb_phone">Телефон (+7XXXXXXXXXX)</label>
             <input type="tel" id="reg-phone" placeholder="+77001234567" required />
           </div>
           <div class="form-group">
-            <label for="reg-email">Email</label>
+            <label for="reg-email" data-i18n="sb_email">Электронная почта</label>
             <input type="email" id="reg-email" required />
           </div>
           <div class="form-group">
-            <label for="reg-password">Пароль (мин. 6 символов)</label>
+            <label for="reg-password" data-i18n="sb_reg_pwd_lbl">Пароль (мин. 6 символов)</label>
             <input type="password" id="reg-password" minlength="6" required />
           </div>
-          <button type="submit" class="btn">Создать аккаунт</button>
-          <button type="button" class="btn-link" onclick="window.EcoApp.switchAuth('login')">
+          <button type="submit" class="btn" data-i18n="sb_create_acc">Создать аккаунт</button>
+          <button type="button" class="btn-link" data-i18n="sb_have_acc" onclick="window.EcoApp.switchAuth('login')">
             Уже есть аккаунт? Войти
           </button>
         </form>
@@ -741,24 +741,24 @@
             <span class="badge" id="profile-role">Роль</span>
           </div>
         </div>
-        <div class="profile-kv mono"><span>ID</span><strong>#<span id="profile-id"></span></strong></div>
-        <div class="profile-kv"><span>Email</span><strong id="profile-email"></strong></div>
-        <div class="profile-kv"><span>Телефон</span><strong id="profile-phone" class="mono"></strong></div>
+        <div class="profile-kv mono"><span>№</span><strong>#<span id="profile-id"></span></strong></div>
+        <div class="profile-kv"><span data-i18n="sb_email">Электронная почта</span><strong id="profile-email"></strong></div>
+        <div class="profile-kv"><span data-i18n="sb_phone">Телефон</span><strong id="profile-phone" class="mono"></strong></div>
         <div class="profile-kv mono">
-          <span>Вклад</span>
-          <strong><span id="profile-hours">0</span> ч · <span id="profile-payout">0</span> ₸</strong>
+          <span data-i18n="sb_profile_contrib">Вклад</span>
+          <strong><span id="profile-hours">0</span> · <span id="profile-payout">0</span> ₸</strong>
         </div>
 
         <div class="form-group" style="margin-top:12px;">
-          <label for="profile-bio">О себе / специализация</label>
+          <label for="profile-bio" data-i18n="sb_bio">О себе / специализация</label>
           <textarea id="profile-bio" rows="3"></textarea>
-          <button type="button" class="btn" onclick="window.EcoApp.saveBio()">Сохранить профиль</button>
+          <button type="button" class="btn" data-i18n="sb_save_bio" onclick="window.EcoApp.saveBio()">Сохранить профиль</button>
         </div>
 
-        <button id="admin-panel-btn" type="button" class="btn btn-secondary" style="width:100%;margin-top:12px;display:none;" onclick="window.EcoApp.openAdminPanel()">
+        <button id="admin-panel-btn" type="button" class="btn btn-secondary" style="width:100%;margin-top:12px;display:none;" data-i18n="sb_admin_btn" onclick="window.EcoApp.openAdminPanel()">
           Управление ролями пользователей
         </button>
-        <button type="button" class="btn btn-outline" style="width:100%;margin-top:10px;border-color:var(--danger);color:var(--danger);" onclick="window.EcoApp.logout()">
+        <button type="button" class="btn btn-outline" style="width:100%;margin-top:10px;border-color:var(--danger);color:var(--danger);" data-i18n="sb_logout" onclick="window.EcoApp.logout()">
           Выйти из системы
         </button>
       </div>
@@ -769,8 +769,8 @@
       <div class="modal-content">
         <div class="modal-header">
           <div>
-            <span class="eyebrow mono">GUEST-FIRST CAPTURE</span>
-            <h3 id="pm-title">Фиксация загрязнённой точки</h3>
+            <span class="eyebrow mono" data-i18n="pm_eyebrow">БЫСТРАЯ ФИКСАЦИЯ</span>
+            <h3 id="pm-title" data-i18n="pm_title">Фиксация загрязнённой точки</h3>
           </div>
           <button type="button" class="close-btn" aria-label="Закрыть окно" onclick="window.EcoApp.closeProblemModal()">
             <svg class="icon"><use href="#ic-close" /></svg>
@@ -779,23 +779,23 @@
 
         <form id="problem-upload-form" class="auth-form">
           <div class="form-group">
-            <label for="problem-file">Фото загрязнения (камера или галерея)</label>
+            <label for="problem-file" data-i18n="pm_file_lbl">Фото загрязнения (камера или галерея)</label>
             <input type="file" id="problem-file" accept="image/jpeg,image/png,image/webp" onchange="window.EcoApp.onProblemFileChanged(this.files[0])" required />
           </div>
 
           <img id="problem-preview" alt="Предпросмотр фото" class="upload-preview" style="display:none;" />
 
           <div class="form-group">
-            <label for="problem-location">Координаты (GPS или выбор на карте)</label>
+            <label for="problem-location" data-i18n="pm_coords_lbl">Координаты (геолокация или выбор на карте)</label>
             <div class="inline-field-row">
               <input type="text" id="problem-location" class="mono" placeholder="43.238900, 76.889700" style="flex:1;" required />
-              <button type="button" class="btn btn-outline" aria-label="Определить GPS" onclick="window.EcoApp.getGeoLocation()">
+              <button type="button" class="btn btn-outline" aria-label="Определить координаты" onclick="window.EcoApp.getGeoLocation()">
                 <svg class="icon"><use href="#ic-crosshair" /></svg>
-                <span>GPS</span>
+                <span data-i18n="pm_gps_btn">Координаты</span>
               </button>
               <button type="button" class="btn btn-secondary" onclick="window.EcoApp.pickLocationOnMap()">
                 <svg class="icon"><use href="#ic-map" /></svg>
-                <span>На карте</span>
+                <span data-i18n="pm_map_btn">На карте</span>
               </button>
             </div>
             <span id="geo-status" class="mono muted-note"></span>
@@ -805,39 +805,39 @@
 
           <div class="two-col-row">
             <div class="form-group">
-              <label for="problem-district">Район</label>
+              <label for="problem-district" data-i18n="pm_district_lbl">Район</label>
               <select id="problem-district">
-                <option value="Алмалинский">Алмалинский</option>
-                <option value="Бостандыкский">Бостандыкский</option>
-                <option value="Медеуский">Медеуский</option>
-                <option value="Центр">Центр</option>
+                <option value="Алмалинский" data-i18n="dist_alm">Алмалинский</option>
+                <option value="Бостандыкский" data-i18n="dist_bos">Бостандыкский</option>
+                <option value="Медеуский" data-i18n="dist_med">Медеуский</option>
+                <option value="Центр" data-i18n="dist_ctr">Центр</option>
               </select>
             </div>
             <div class="form-group">
-              <label for="problem-project">Проект</label>
+              <label for="problem-project" data-i18n="pm_project_lbl">Проект</label>
               <select id="problem-project">
-                <option value="Пилот Алматы">Пилот Алматы</option>
-                <option value="Чистый Есентай">Чистый Есентай</option>
+                <option value="Пилот Алматы" data-i18n="proj_pilot">Пилот Алматы</option>
+                <option value="Чистый Есентай" data-i18n="proj_esentai">Чистый Есентай</option>
               </select>
             </div>
           </div>
 
-          <div id="ai-loading" class="mono" style="display:none;font-size:13px;color:var(--info);">
-            Выполняется загрузка файла (SHA-256) и CV-оценка состава отходов...
+          <div id="ai-loading" class="mono" style="display:none;font-size:13px;color:var(--info);" data-i18n="pm_ai_loading">
+            Выполняется загрузка файла (отпечаток) и оценка состава отходов...
           </div>
 
           <div class="ai-result-box" id="ai-result">
             <div class="ai-result-head">
-              <strong class="mono">ПРЕДВАРИТЕЛЬНАЯ СМЕТА И КЛАССИФИКАЦИЯ</strong>
-              <span id="ai-hazard-badge" class="badge badge-danger" style="display:none">Опасные отходы</span>
+              <strong class="mono" data-i18n="pm_ai_head">ПРЕДВАРИТЕЛЬНАЯ СМЕТА И КЛАССИФИКАЦИЯ</strong>
+              <span id="ai-hazard-badge" class="badge badge-danger" style="display:none" data-i18n="pm_hazard_badge">Опасные отходы</span>
             </div>
-            <div class="kv-row"><span>Фракции:</span> <strong id="ai-fractions">—</strong></div>
-            <div class="kv-row"><span>Масштаб:</span> <strong id="ai-scale">—</strong></div>
-            <div class="kv-row"><span>Инвентарь:</span> <strong id="ai-inventory" class="mono">—</strong></div>
+            <div class="kv-row"><span data-i18n="pm_fractions">Фракции:</span> <strong id="ai-fractions">—</strong></div>
+            <div class="kv-row"><span data-i18n="pm_scale">Масштаб:</span> <strong id="ai-scale">—</strong></div>
+            <div class="kv-row"><span data-i18n="pm_inventory">Инвентарь:</span> <strong id="ai-inventory" class="mono">—</strong></div>
             <div id="ai-advice" class="muted-note"></div>
           </div>
 
-          <button type="submit" class="btn" id="problem-submit-btn">Отправить заявку</button>
+          <button type="submit" class="btn" id="problem-submit-btn" data-i18n="pm_submit">Отправить заявку</button>
         </form>
       </div>
     </div>
@@ -847,7 +847,7 @@
       <div class="modal-content modal-wide">
         <div class="modal-header">
           <div>
-            <span class="eyebrow mono" id="pd-eyebrow">ДОСЬЕ ТОЧКИ // AUDIT DOSSIER</span>
+            <span class="eyebrow mono" id="pd-eyebrow" data-i18n="pd_eyebrow">ДОСЬЕ ТОЧКИ · АУДИТ</span>
             <h3 id="pd-title"></h3>
           </div>
           <button type="button" class="close-btn" aria-label="Закрыть карточку" onclick="window.EcoApp.closeProblemDetail()">
@@ -857,13 +857,13 @@
 
         <div class="dossier-status-bar">
           <span id="pd-status-badge" class="badge"></span>
-          <span id="pd-hazard-badge" class="badge badge-danger" style="display:none">Опасные отходы (Спецреестр)</span>
+          <span id="pd-hazard-badge" class="badge badge-danger" style="display:none" data-i18n="pd_hazard_badge">Опасные отходы (Спецреестр)</span>
           <span id="pd-confirm-badge" class="badge mono"></span>
           <div class="dossier-mini-actions">
-            <button type="button" class="btn btn-sm btn-outline" onclick="window.EcoApp.confirmDuplicateFromDetail()">+ Подтвердить точку</button>
+            <button type="button" class="btn btn-sm btn-outline" data-i18n="pd_confirm_btn" onclick="window.EcoApp.confirmDuplicateFromDetail()">+ Подтвердить точку</button>
             <button type="button" class="btn btn-sm btn-outline" onclick="window.EcoApp.flagCurrentProblem()">
               <svg class="icon"><use href="#ic-flag" /></svg>
-              <span>Жалоба</span>
+              <span data-i18n="pd_flag_btn">Жалоба</span>
             </button>
           </div>
         </div>
@@ -878,8 +878,8 @@
             <div class="ba-after-wrap" id="ba-after-wrap">
               <img id="ba-after-img" src="" alt="Фото После уборки" />
             </div>
-            <span class="ba-label left mono">ДО</span>
-            <span class="ba-label right mono">ПОСЛЕ</span>
+            <span class="ba-label left mono" data-i18n="pd_before">ДО</span>
+            <span class="ba-label right mono" data-i18n="pd_after">ПОСЛЕ</span>
             <div class="ba-divider" id="ba-divider"></div>
           </div>
           <div class="ba-controls">
@@ -895,22 +895,22 @@
         <!-- Telemetry & Forensic Metadata Grid -->
         <div class="dossier-grid">
           <div class="dossier-panel">
-            <div class="eyebrow mono">ПАРАМЕТРЫ ТОЧКИ</div>
-            <div class="kv-row"><span>Фракции:</span> <strong id="pd-fractions"></strong></div>
-            <div class="kv-row"><span>Масштаб:</span> <strong id="pd-scale"></strong></div>
-            <div class="kv-row"><span>Инвентарь:</span> <strong id="pd-inventory" class="mono"></strong></div>
-            <div class="kv-row"><span>Локация:</span> <strong id="pd-addr" class="mono"></strong></div>
-            <div class="kv-row"><span>Слот вывоза:</span> <strong id="pd-slot"></strong></div>
-            <div class="kv-row"><span>Факт. замер:</span> <strong id="pd-actual" class="mono"></strong></div>
+            <div class="eyebrow mono" data-i18n="pd_params">ПАРАМЕТРЫ ТОЧКИ</div>
+            <div class="kv-row"><span data-i18n="pd_fractions">Фракции:</span> <strong id="pd-fractions"></strong></div>
+            <div class="kv-row"><span data-i18n="pd_scale">Масштаб:</span> <strong id="pd-scale"></strong></div>
+            <div class="kv-row"><span data-i18n="pd_inventory">Инвентарь:</span> <strong id="pd-inventory" class="mono"></strong></div>
+            <div class="kv-row"><span data-i18n="pd_location">Локация:</span> <strong id="pd-addr" class="mono"></strong></div>
+            <div class="kv-row"><span data-i18n="pd_slot">Слот вывоза:</span> <strong id="pd-slot"></strong></div>
+            <div class="kv-row"><span data-i18n="pd_actual">Факт. замер:</span> <strong id="pd-actual" class="mono"></strong></div>
           </div>
           <div class="dossier-panel">
-            <div class="eyebrow mono">КРИПТО- И GPS-АУДИТ</div>
-            <div class="kv-row"><span>SHA-256 До:</span> <strong id="pd-hash-before" class="mono"></strong></div>
-            <div class="kv-row"><span>SHA-256 После:</span> <strong id="pd-hash-after" class="mono"></strong></div>
-            <div class="kv-row"><span>GPS Отклонение:</span> <strong id="pd-gps-delta" class="mono"></strong></div>
-            <div class="kv-row"><span>Сервер (После):</span> <strong id="pd-server-ts" class="mono"></strong></div>
-            <div class="kv-row"><span>EXIF метка:</span> <strong id="pd-exif-ts" class="mono"></strong></div>
-            <div class="kv-row"><span>Режим / Ставка:</span> <strong id="pd-work-meta" class="mono"></strong></div>
+            <div class="eyebrow mono" data-i18n="pd_forensics">ЦИФРОВОЙ И ГЕО-АУДИТ</div>
+            <div class="kv-row"><span data-i18n="pd_hash_before">Отпечаток До:</span> <strong id="pd-hash-before" class="mono"></strong></div>
+            <div class="kv-row"><span data-i18n="pd_hash_after">Отпечаток После:</span> <strong id="pd-hash-after" class="mono"></strong></div>
+            <div class="kv-row"><span data-i18n="pd_gps_delta">Отклонение координат:</span> <strong id="pd-gps-delta" class="mono"></strong></div>
+            <div class="kv-row"><span data-i18n="pd_server_ts">Сервер (После):</span> <strong id="pd-server-ts" class="mono"></strong></div>
+            <div class="kv-row"><span data-i18n="pd_exif_ts">Метка снимка:</span> <strong id="pd-exif-ts" class="mono"></strong></div>
+            <div class="kv-row"><span data-i18n="pd_work_meta">Режим / Ставка:</span> <strong id="pd-work-meta" class="mono"></strong></div>
           </div>
         </div>
 
@@ -918,59 +918,59 @@
 
         <!-- 1. Координатор: Проверка reported -> verified / rejected -->
         <div id="pd-verify-wrap" class="action-box" style="display:none;">
-          <div class="eyebrow mono">ЭТАП 1 // ВЕРИФИКАЦИЯ КООРДИНАТОРОМ</div>
-          <input type="text" id="pd-reject-reason" placeholder="Причина (обязательна при отклонении)..." />
+          <div class="eyebrow mono" data-i18n="pd_step1">ЭТАП 1 · ПРОВЕРКА КООРДИНАТОРОМ</div>
+          <input type="text" id="pd-reject-reason" data-i18n-placeholder="pd_reject_ph" placeholder="Причина (обязательна при отклонении)..." />
           <div class="two-col-row">
-            <button type="button" class="btn" onclick="window.EcoApp.verifyProblem(true)">Подтвердить заявку</button>
-            <button type="button" class="btn btn-danger" onclick="window.EcoApp.verifyProblem(false)">Отклонить</button>
+            <button type="button" class="btn" data-i18n="pd_approve_btn" onclick="window.EcoApp.verifyProblem(true)">Подтвердить заявку</button>
+            <button type="button" class="btn btn-danger" data-i18n="pd_reject_btn" onclick="window.EcoApp.verifyProblem(false)">Отклонить</button>
           </div>
         </div>
 
         <!-- 2. Координатор: Назначение слота verified -> assigned -->
         <div id="pd-assign-wrap" class="action-box" style="display:none;">
-          <div class="eyebrow mono">ЭТАП 2 // ПРИВЯЗКА СЛОТА ПЕРЕВОЗЧИКА ТБО</div>
+          <div class="eyebrow mono" data-i18n="pd_step2">ЭТАП 2 · ПРИВЯЗКА СЛОТА ПЕРЕВОЗЧИКА</div>
           <div class="inline-field-row">
             <select id="pd-slot-select" style="flex:1;"></select>
-            <button type="button" class="btn btn-secondary" onclick="window.EcoApp.assignSlotFromDetail()">Назначить слот</button>
+            <button type="button" class="btn btn-secondary" data-i18n="pd_assign_btn" onclick="window.EcoApp.assignSlotFromDetail()">Назначить слот</button>
           </div>
         </div>
 
         <!-- 3. Исполнитель: Взять в работу assigned -> in_progress -->
         <div id="pd-take-wrap" class="action-box" style="display:none;">
-          <div class="eyebrow mono">ЭТАП 3 // ВЗЯТИЕ В РАБОТУ ИСПОЛНИТЕЛЕМ</div>
+          <div class="eyebrow mono" data-i18n="pd_step3">ЭТАП 3 · ВЗЯТИЕ В РАБОТУ ИСПОЛНИТЕЛЕМ</div>
           <div class="two-col-row">
             <button type="button" class="btn" onclick="window.EcoApp.takeProblemWork('paid')">
-              Оплачиваемый выезд (<span id="pd-payout-val"></span> ₸)
+              <span data-i18n="pd_paid_trip">Оплачиваемый выезд</span> (<span id="pd-payout-val"></span> ₸)
             </button>
             <button type="button" class="btn btn-secondary" onclick="window.EcoApp.takeProblemWork('volunteer')">
-              Волонтёрский выход (<span id="pd-hours-val"></span> ч)
+              <span data-i18n="pd_vol_trip">Волонтёрский выход</span> (<span id="pd-hours-val"></span>)
             </button>
           </div>
         </div>
 
         <!-- 4. Исполнитель: Загрузить фото После in_progress / rework -> review_pending -->
         <div id="pd-after-upload-wrap" class="action-box" style="display:none;">
-          <div class="eyebrow mono">ЭТАП 4 // ФОТО-ОТЧЁТ «ПОСЛЕ» И GPS-СВЕРКА</div>
+          <div class="eyebrow mono" data-i18n="pd_step4">ЭТАП 4 · ФОТО-ОТЧЁТ «ПОСЛЕ» И СВЕРКА КООРДИНАТ</div>
           <input type="file" id="after-photo-input" accept="image/jpeg,image/png,image/webp" capture="environment" style="display:none;" onchange="window.EcoApp.submitAfterPhoto(this.files[0])" />
           <button type="button" class="btn" style="width:100%;" onclick="document.getElementById('after-photo-input').click()">
             <svg class="icon"><use href="#ic-camera" /></svg>
-            <span>Загрузить фото «После» (допуск GPS &le; 50 м)</span>
+            <span data-i18n="pd_upload_after">Загрузить фото «После» (допуск ≤ 50 м)</span>
           </button>
         </div>
 
         <!-- 5. Координатор: Приемка review_pending -> completed / rework -->
         <div id="pd-review-wrap" class="action-box" style="display:none;">
-          <div class="eyebrow mono">ЭТАП 5 // ПРИЁМКА И ФАКТИЧЕСКИЕ ЗАМЕРЫ</div>
+          <div class="eyebrow mono" data-i18n="pd_step5">ЭТАП 5 · ПРИЁМКА И ФАКТИЧЕСКИЕ ЗАМЕРЫ</div>
           <div class="two-col-row">
-            <input type="number" step="0.1" id="pd-actual-weight" placeholder="Факт. вес (кг, опц.)" />
-            <input type="number" step="0.01" id="pd-actual-volume" placeholder="Факт. объём (м³, опц.)" />
+            <input type="number" step="0.1" id="pd-actual-weight" data-i18n-placeholder="pd_actual_w_ph" placeholder="Факт. вес (кг, опц.)" />
+            <input type="number" step="0.01" id="pd-actual-volume" data-i18n-placeholder="pd_actual_v_ph" placeholder="Факт. объём (м³, опц.)" />
           </div>
-          <button type="button" class="btn" style="width:100%;" onclick="window.EcoApp.confirmCompleted()">
-            Подтвердить вывоз (completed)
+          <button type="button" class="btn" style="width:100%;" data-i18n="pd_confirm_done" onclick="window.EcoApp.confirmCompleted()">
+            Подтвердить вывоз
           </button>
           <div class="inline-field-row">
-            <input type="text" id="pd-rework-comment" placeholder="Комментарий на доработку..." style="flex:1;" />
-            <button type="button" class="btn btn-danger" onclick="window.EcoApp.sendToRework()">На доработку</button>
+            <input type="text" id="pd-rework-comment" data-i18n-placeholder="pd_rework_ph" placeholder="Комментарий на доработку..." style="flex:1;" />
+            <button type="button" class="btn btn-danger" data-i18n="pd_rework_btn" onclick="window.EcoApp.sendToRework()">На доработку</button>
           </div>
         </div>
       </div>
@@ -981,8 +981,8 @@
       <div class="modal-content">
         <div class="modal-header">
           <div>
-            <span class="eyebrow mono">ЛОГИСТИКА ТБО</span>
-            <h3>Новый слот перевозчика</h3>
+            <span class="eyebrow mono" data-i18n="mod_slot_eyebrow">ЛОГИСТИКА ВЫВОЗА</span>
+            <h3 data-i18n="mod_slot_title">Новый слот перевозчика</h3>
           </div>
           <button type="button" class="close-btn" aria-label="Закрыть" onclick="window.EcoApp.closeSlotModal()">
             <svg class="icon"><use href="#ic-close" /></svg>
@@ -990,29 +990,29 @@
         </div>
         <form id="slot-create-form" class="auth-form">
           <div class="form-group">
-            <label for="slot-carrier">Перевозчик / борт</label>
-            <input type="text" id="slot-carrier" placeholder="ЭкоЛогистик #5" required />
+            <label for="slot-carrier" data-i18n="mod_slot_carrier">Перевозчик / борт</label>
+            <input type="text" id="slot-carrier" data-i18n-placeholder="mod_slot_carrier_ph" placeholder="ЭкоЛогистик №5" required />
           </div>
           <div class="form-group">
-            <label for="slot-window">Дата и окно вывоза</label>
-            <input type="text" id="slot-window" placeholder="Завтра 10:00–12:00" required />
+            <label for="slot-window" data-i18n="mod_slot_window">Дата и окно вывоза</label>
+            <input type="text" id="slot-window" data-i18n-placeholder="mod_slot_window_ph" placeholder="Завтра 10:00–12:00" required />
           </div>
           <div class="two-col-row">
             <div class="form-group">
-              <label for="slot-district">Район</label>
+              <label for="slot-district" data-i18n="pm_district_lbl">Район</label>
               <select id="slot-district">
-                <option value="Алмалинский">Алмалинский</option>
-                <option value="Бостандыкский">Бостандыкский</option>
-                <option value="Медеуский">Медеуский</option>
-                <option value="Центр">Центр</option>
+                <option value="Алмалинский" data-i18n="dist_alm">Алмалинский</option>
+                <option value="Бостандыкский" data-i18n="dist_bos">Бостандыкский</option>
+                <option value="Медеуский" data-i18n="dist_med">Медеуский</option>
+                <option value="Центр" data-i18n="dist_ctr">Центр</option>
               </select>
             </div>
             <div class="form-group">
-              <label for="slot-capacity">Вместимость (точек)</label>
+              <label for="slot-capacity" data-i18n="mod_slot_cap">Вместимость (точек)</label>
               <input type="number" id="slot-capacity" min="1" max="100" value="6" required />
             </div>
           </div>
-          <button type="submit" class="btn">Создать слот вывоза</button>
+          <button type="submit" class="btn" data-i18n="mod_slot_submit">Создать слот вывоза</button>
         </form>
       </div>
     </div>
@@ -1022,8 +1022,8 @@
       <div class="modal-content">
         <div class="modal-header">
           <div>
-            <span class="eyebrow mono">КООРДИНАЦИЯ БРИГАД</span>
-            <h3>Новое полевое задание</h3>
+            <span class="eyebrow mono" data-i18n="mod_task_eyebrow">КООРДИНАЦИЯ БРИГАД</span>
+            <h3 data-i18n="mod_task_title">Новое полевое задание</h3>
           </div>
           <button type="button" class="close-btn" aria-label="Закрыть" onclick="window.EcoApp.closeTaskModal()">
             <svg class="icon"><use href="#ic-close" /></svg>
@@ -1031,39 +1031,39 @@
         </div>
         <form id="task-create-form" class="auth-form">
           <div class="form-group">
-            <label for="task-title">Название задания</label>
-            <input type="text" id="task-title" placeholder="Расчистка набережной Есентай (сектор B)" required />
+            <label for="task-title" data-i18n="mod_task_title_lbl">Название задания</label>
+            <input type="text" id="task-title" data-i18n-placeholder="mod_task_title_ph" placeholder="Расчистка набережной Есентай (участок Б)" required />
           </div>
           <div class="form-group">
-            <label for="task-desc">Описание и инвентарь</label>
-            <textarea id="task-desc" rows="3" placeholder="Сбор пластика и стекла, разделение по фракциям..." required></textarea>
+            <label for="task-desc" data-i18n="mod_task_desc_lbl">Описание и инвентарь</label>
+            <textarea id="task-desc" rows="3" data-i18n-placeholder="mod_task_desc_ph" placeholder="Сбор пластика и стекла, разделение по фракциям..." required></textarea>
           </div>
           <div class="two-col-row">
             <div class="form-group">
-              <label for="task-date">Дата выхода</label>
+              <label for="task-date" data-i18n="mod_task_date_lbl">Дата выхода</label>
               <input type="date" id="task-date" required />
             </div>
             <div class="form-group">
-              <label for="task-people">Нужно волонтёров</label>
+              <label for="task-people" data-i18n="mod_task_people_lbl">Нужно волонтёров</label>
               <input type="number" id="task-people" min="1" max="100" value="6" required />
             </div>
           </div>
           <div class="form-group">
-            <label for="task-problem-id">Связанная точка #ID (опционально)</label>
-            <input type="number" id="task-problem-id" placeholder="Например: 2" />
+            <label for="task-problem-id" data-i18n="mod_task_prob_lbl">Связанная точка № (опционально)</label>
+            <input type="number" id="task-problem-id" data-i18n-placeholder="mod_task_prob_ph" placeholder="Например: 2" />
           </div>
-          <button type="submit" class="btn">Опубликовать задание</button>
+          <button type="submit" class="btn" data-i18n="mod_task_submit">Опубликовать задание</button>
         </form>
       </div>
     </div>
 
-    <!-- МОДАЛ: ОРГАНИЗАЦИЯ B2B -->
+    <!-- МОДАЛ: ОРГАНИЗАЦИЯ -->
     <div class="modal" id="org-create-modal" role="dialog" aria-modal="true" style="z-index:3430;">
       <div class="modal-content">
         <div class="modal-header">
           <div>
-            <span class="eyebrow mono">B2B ESG РЕЕСТР</span>
-            <h3>Регистрация организации</h3>
+            <span class="eyebrow mono" data-i18n="mod_org_eyebrow">РЕЕСТР КОМПАНИЙ</span>
+            <h3 data-i18n="mod_org_title">Регистрация организации</h3>
           </div>
           <button type="button" class="close-btn" aria-label="Закрыть" onclick="window.EcoApp.closeOrgModal()">
             <svg class="icon"><use href="#ic-close" /></svg>
@@ -1071,18 +1071,18 @@
         </div>
         <form id="org-create-form" class="auth-form">
           <div class="form-group">
-            <label for="org-name">Наименование компании / УК</label>
-            <input type="text" id="org-name" placeholder="ТОО Алматы ЭкоСтрой" required />
+            <label for="org-name" data-i18n="mod_org_name">Наименование компании / УК</label>
+            <input type="text" id="org-name" data-i18n-placeholder="mod_org_name_ph" placeholder="ТОО Алматы ЭкоСтрой" required />
           </div>
           <div class="form-group">
-            <label for="org-desc">Направление / ESG-программа</label>
-            <textarea id="org-desc" rows="2" placeholder="Спонсорство вывоза ТБО и верифицированный клининг"></textarea>
+            <label for="org-desc" data-i18n="mod_org_desc">Направление / эко-программа</label>
+            <textarea id="org-desc" rows="2" data-i18n-placeholder="mod_org_desc_ph" placeholder="Спонсорство вывоза отходов и верифицированный клининг"></textarea>
           </div>
           <div class="form-group">
-            <label for="org-contacts">Контакты (Email / телефон)</label>
-            <input type="text" id="org-contacts" placeholder="esg@company.kz · +7 727 000 00 00" required />
+            <label for="org-contacts" data-i18n="mod_org_contacts">Контакты (почта / телефон)</label>
+            <input type="text" id="org-contacts" data-i18n-placeholder="mod_org_contacts_ph" placeholder="eco@company.kz · +7 727 000 00 00" required />
           </div>
-          <button type="submit" class="btn">Зарегистрировать организацию</button>
+          <button type="submit" class="btn" data-i18n="mod_org_submit">Зарегистрировать организацию</button>
         </form>
       </div>
     </div>
@@ -1092,14 +1092,14 @@
       <div class="modal-content modal-wide">
         <div class="modal-header">
           <div>
-            <span class="eyebrow mono">RBAC GOVERNANCE</span>
-            <h3>Управление ролями пользователей</h3>
+            <span class="eyebrow mono" data-i18n="mod_admin_eyebrow">УПРАВЛЕНИЕ ДОСТУПОМ</span>
+            <h3 data-i18n="mod_admin_title">Управление ролями пользователей</h3>
           </div>
           <button type="button" class="close-btn" aria-label="Закрыть" onclick="window.EcoApp.closeAdminPanel()">
             <svg class="icon"><use href="#ic-close" /></svg>
           </button>
         </div>
-        <input id="admin-search" aria-label="Поиск пользователей" placeholder="Поиск по имени или email..." oninput="window.EcoApp.filterAdminUsers()" class="admin-search-input" />
+        <input id="admin-search" aria-label="Поиск пользователей" data-i18n-placeholder="mod_admin_search" placeholder="Поиск по имени или почте..." oninput="window.EcoApp.filterAdminUsers()" class="admin-search-input" />
         <div id="admin-users-list" class="admin-users-list"></div>
       </div>
     </div>
