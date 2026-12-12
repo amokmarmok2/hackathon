@@ -623,6 +623,28 @@
       <strong>Внимание:</strong> все заявки, отметки на карте, названия перевозчиков, организации и показатели на этом сайте являются <strong>вымышленными (фейковыми)</strong> демонстрационными данными и созданы исключительно для показа работы платформы.
     </div>
 
+    <section class="error-test-strip" aria-label="Диагностика страниц ошибок">
+      <div class="error-test-inner">
+        <div class="error-test-title">
+          <span class="error-test-badge mono">HTTP TEST</span>
+          <span data-i18n="err_strip_label">Проверка страниц ошибок и перехвата сбоев:</span>
+        </div>
+        <div class="error-test-actions">
+          <a href="/errors/403" class="error-test-btn mono" data-i18n="err_strip_403">403 · Доступ запрещён</a>
+          <a href="/errors/404" class="error-test-btn mono" data-i18n="err_strip_404">404 · Не найдено</a>
+          <a href="/errors/500" class="error-test-btn error-test-btn-danger mono" data-i18n="err_strip_500">500 · Ошибка сервера</a>
+          <button
+            type="button"
+            class="error-test-btn mono"
+            data-i18n="err_strip_api404"
+            onclick="window.EcoApi.request('/non-existent-endpoint').catch((e) => window.EcoApp.showToast('HTTP 404: ' + e.message, 'error'))"
+          >
+            API 404 · Toast
+          </button>
+        </div>
+      </div>
+    </section>
+
     <footer class="site-footer">
       <div class="footer-meta">
         <span class="footer-monogram" data-i18n="footer_brand">✦ ЭкоВолонтёры · Реестр вывоза отходов и экологического аудита</span>

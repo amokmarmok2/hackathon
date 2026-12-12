@@ -1,7 +1,8 @@
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from config import settings
@@ -51,3 +52,30 @@ app.include_router(organization.router)
 app.include_router(tasks.router)
 app.include_router(ai.router)
 app.include_router(media.router)
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = PROJECT_ROOT / "frontend"
+
+if FRONTEND_DIR.is_dir():
+    app.mount("/frontend", StaticFiles(directory=str(FRONTEND_DIR)), name="frontend")
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/index.html", include_in_schema=False)
+async def serve_index():
+    return FileResponse(str(PROJECT_ROOT / "index.html"))
+
+
+@app.get("/errors/{status_code}", include_in_schema=False)
+async def trigger_error_page(request: Request, status_code: int):
+    if status_code == 500:
+        accept = request.headers.get("accept", "")
+        if "text/html" in accept:
+            page = ERRORS_DIR / "500.html"
+            if page.is_file():
+                return HTMLResponse(page.read_text(encoding="utf-8"), status_code=500)
+        return JSONResponse({"detail": "Internal Server Error (Simulated)"}, status_code=500)
+    if status_code in (403, 404):
+        detail = "Forbidden" if status_code == 403 else "Not Found"
+        raise StarletteHTTPException(status_code=status_code, detail=detail)
+    raise StarletteHTTPException(status_code=404, detail="Unknown error code")

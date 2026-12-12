@@ -2345,6 +2345,7 @@ window.EcoApp = (() => {
     changeUserRole,
     enableSandboxMode,
     disableSandboxMode,
+    showToast,
   };
 })();
 
