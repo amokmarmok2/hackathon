@@ -254,24 +254,36 @@
 
             <!-- Top-left: District fly-to selector -->
             <div class="map-hud map-hud-top-left" role="group" aria-label="Переход по районам">
-              <button type="button" class="hud-chip active" data-district="" data-i18n="dist_all" onclick="window.EcoApp.selectMapDistrict('', this)">Весь город</button>
-              <button type="button" class="hud-chip" data-district="Алмалинский" data-i18n="dist_alm" onclick="window.EcoApp.selectMapDistrict('Алмалинский', this)">Алмалинский</button>
-              <button type="button" class="hud-chip" data-district="Бостандыкский" data-i18n="dist_bos" onclick="window.EcoApp.selectMapDistrict('Бостандыкский', this)">Бостандыкский</button>
-              <button type="button" class="hud-chip" data-district="Медеуский" data-i18n="dist_med" onclick="window.EcoApp.selectMapDistrict('Медеуский', this)">Медеуский</button>
-              <button type="button" class="hud-chip" data-district="Центр" data-i18n="dist_ctr" onclick="window.EcoApp.selectMapDistrict('Центр', this)">Центр</button>
+              <button type="button" class="hud-mobile-toggle" id="hud-district-toggle" aria-expanded="false" onclick="window.EcoApp.toggleMapHud('district', this)">
+                <span data-i18n="hud_district_btn">Район</span>
+                <span class="hud-caret" aria-hidden="true">▾</span>
+              </button>
+              <div class="hud-panel hud-district-panel" id="hud-district-panel">
+                <button type="button" class="hud-chip active" data-district="" data-i18n="dist_all" onclick="window.EcoApp.selectMapDistrict('', this)">Весь город</button>
+                <button type="button" class="hud-chip" data-district="Алмалинский" data-i18n="dist_alm" onclick="window.EcoApp.selectMapDistrict('Алмалинский', this)">Алмалинский</button>
+                <button type="button" class="hud-chip" data-district="Бостандыкский" data-i18n="dist_bos" onclick="window.EcoApp.selectMapDistrict('Бостандыкский', this)">Бостандыкский</button>
+                <button type="button" class="hud-chip" data-district="Медеуский" data-i18n="dist_med" onclick="window.EcoApp.selectMapDistrict('Медеуский', this)">Медеуский</button>
+                <button type="button" class="hud-chip" data-district="Центр" data-i18n="dist_ctr" onclick="window.EcoApp.selectMapDistrict('Центр', this)">Центр</button>
+              </div>
             </div>
 
             <!-- Top-right: Layer toggles & basemap style -->
             <div class="map-hud map-hud-top-right">
-              <div class="hud-group" role="group" aria-label="Слои статусов">
-                <button type="button" class="hud-toggle active" id="layer-active" data-i18n="layer_active" onclick="window.EcoApp.toggleMapLayer('active', this)">Активные</button>
-                <button type="button" class="hud-toggle active" id="layer-hazard" data-i18n="layer_hazard" onclick="window.EcoApp.toggleMapLayer('hazard', this)">Опасные</button>
-                <button type="button" class="hud-toggle active" id="layer-done" data-i18n="layer_done" onclick="window.EcoApp.toggleMapLayer('done', this)">Завершённые</button>
-              </div>
-              <div class="hud-group" role="group" aria-label="Подложка карты">
-                <button type="button" class="hud-toggle active" data-style="liberty" data-i18n="style_vector" onclick="window.EcoApp.setMapStyle('liberty', this)">Вектор</button>
-                <button type="button" class="hud-toggle" data-style="osm" data-i18n="style_osm" onclick="window.EcoApp.setMapStyle('osm', this)">Карта улиц</button>
-                <button type="button" class="hud-toggle" data-style="blueprint" data-i18n="style_blueprint" onclick="window.EcoApp.setMapStyle('blueprint', this)">Контур</button>
+              <button type="button" class="hud-mobile-toggle" id="hud-layers-toggle" aria-expanded="false" onclick="window.EcoApp.toggleMapHud('layers', this)">
+                <span data-i18n="hud_layers_btn">Слои и вид</span>
+                <span class="hud-caret" aria-hidden="true">▾</span>
+              </button>
+              <div class="hud-panel hud-layers-panel" id="hud-layers-panel">
+                <div class="hud-group" role="group" aria-label="Слои статусов">
+                  <button type="button" class="hud-toggle active" id="layer-active" data-i18n="layer_active" onclick="window.EcoApp.toggleMapLayer('active', this)">Активные</button>
+                  <button type="button" class="hud-toggle active" id="layer-hazard" data-i18n="layer_hazard" onclick="window.EcoApp.toggleMapLayer('hazard', this)">Опасные</button>
+                  <button type="button" class="hud-toggle active" id="layer-done" data-i18n="layer_done" onclick="window.EcoApp.toggleMapLayer('done', this)">Завершённые</button>
+                </div>
+                <div class="hud-group" role="group" aria-label="Подложка карты">
+                  <button type="button" class="hud-toggle active" data-style="liberty" data-i18n="style_vector" onclick="window.EcoApp.setMapStyle('liberty', this)">Вектор</button>
+                  <button type="button" class="hud-toggle" data-style="osm" data-i18n="style_osm" onclick="window.EcoApp.setMapStyle('osm', this)">Карта улиц</button>
+                  <button type="button" class="hud-toggle" data-style="blueprint" data-i18n="style_blueprint" onclick="window.EcoApp.setMapStyle('blueprint', this)">Контур</button>
+                </div>
               </div>
             </div>
 

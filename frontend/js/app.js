@@ -473,10 +473,27 @@ window.EcoApp = (() => {
   }
 
   // ─── 01. MAP LAYERS & DISPATCH RAIL ─────────────────────
+  function closeMapHudPanels() {
+    document.querySelectorAll(".map-hud").forEach((el) => el.classList.remove("hud-open"));
+    document.querySelectorAll(".hud-mobile-toggle").forEach((b) => b.setAttribute("aria-expanded", "false"));
+  }
+
+  function toggleMapHud(kind, btn) {
+    const parent = btn ? btn.closest(".map-hud") : null;
+    if (!parent) return;
+    const isOpen = parent.classList.contains("hud-open");
+    closeMapHudPanels();
+    if (!isOpen) {
+      parent.classList.add("hud-open");
+      if (btn) btn.setAttribute("aria-expanded", "true");
+    }
+  }
+
   function selectMapDistrict(district, btn) {
     mapDistrictFilter = district;
     document.querySelectorAll(".map-hud-top-left .hud-chip").forEach((b) => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
+    closeMapHudPanels();
     window.EcoMap.flyToDistrict(district);
     renderMapAndRail();
   }
@@ -2274,6 +2291,10 @@ window.EcoApp = (() => {
       }
     }
 
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".map-hud")) closeMapHudPanels();
+    });
+
     window.EcoMap.init();
     checkAuthStatus();
     loadSlots();
@@ -2292,6 +2313,8 @@ window.EcoApp = (() => {
     saveBio,
     loadProblems,
     selectMapDistrict,
+    toggleMapHud,
+    closeMapHudPanels,
     toggleMapLayer,
     setMapStyle,
     setRailFilter,
