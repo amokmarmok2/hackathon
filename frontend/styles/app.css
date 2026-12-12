@@ -42,7 +42,7 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: "PP Neue Montreal", "Neue Montreal", "Onest", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 html,
@@ -63,14 +63,69 @@ body {
 h1,
 h2,
 h3,
+h4,
 .brand-name,
-.alpine-title {
-  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+.alpine-title,
+.footer-monogram {
+  font-family: "PP Neue Montreal", "Neue Montreal", "Onest", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.025em;
 }
 
 .mono {
-  font-family: "IBM Plex Mono", monospace;
+  font-family: "PP Neue Montreal", "Neue Montreal", "Onest", "Inter", monospace;
   font-variant-numeric: tabular-nums;
+}
+
+/* LANGUAGE SWITCHER (RU / EN) */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--cmd-border);
+  border-radius: var(--radius-pill);
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.lang-btn {
+  background: transparent;
+  border: none;
+  color: var(--cmd-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.lang-btn:hover {
+  color: var(--cmd-text);
+}
+
+.lang-btn.active {
+  background: var(--gold);
+  color: var(--bg-cmd);
+}
+
+/* DEMO / FAKE DATA DISCLAIMER */
+.fake-disclaimer {
+  position: relative;
+  z-index: 1;
+  background: var(--bg-inset);
+  border-top: 1px solid var(--border-strong);
+  padding: 12px 24px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.fake-disclaimer strong {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .icon {
@@ -1157,12 +1212,13 @@ main {
 }
 
 .kpi-val {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 600;
   color: var(--text-main);
   margin-top: 4px;
-  font-family: "IBM Plex Mono", monospace;
+  font-family: "PP Neue Montreal", "Neue Montreal", "Onest", "Inter", sans-serif;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 
 .analytics-grid {
@@ -1916,11 +1972,10 @@ footer.site-footer .btn-link:hover {
 }
 
 .footer-monogram {
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--gold);
-  letter-spacing: 0.03em;
+  letter-spacing: -0.01em;
 }
 
 .footer-meta {

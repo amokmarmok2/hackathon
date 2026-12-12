@@ -107,6 +107,53 @@ window.EcoApp = (() => {
         payout_amount: 2500, volunteer_hours: 1.5, confirmations_count: 2, is_hazardous: false, is_flagged: false,
         created_at: "2026-12-12T08:45:00Z",
       },
+      {
+        id: 109, coordinates: "43.222500, 76.901200", district: "Бостандыкский", project_name: "Чистый двор",
+        status: "reported", fractions: "ПЭТ / Пищевая упаковка", scale: "medium", scale_label: "Средне (5–8 мешков, 3 чел.)",
+        bags_120l: 5, gloves_pairs: 3, estimated_weight_kg: 38.0, estimated_volume_m3: 0.60,
+        payout_amount: 4500, volunteer_hours: 2.5, confirmations_count: 3, is_hazardous: false, is_flagged: false,
+        created_at: "2026-12-12T09:15:00Z",
+      },
+      {
+        id: 110, coordinates: "43.227900, 76.968800", district: "Медеуский", project_name: "Предгорья Алматы",
+        status: "completed", work_mode: "volunteer", volunteer_hours: 4.5, payout_amount: 9500, payout_unlocked: true,
+        carrier_slot_id: 3, carrier_slot: "GreenLine Almaty #7 · Завтра 14:00–16:00",
+        fractions: "ПЭТ / Стекло", scale: "large", scale_label: "Крупно (нужен грузовик)",
+        bags_120l: 12, gloves_pairs: 6, estimated_weight_kg: 115.0, estimated_volume_m3: 1.65,
+        actual_weight_kg: 109.5, actual_volume_m3: 1.58, gps_distance_m: 14.1, confirmations_count: 7,
+        is_hazardous: false, is_flagged: false, created_at: "2026-12-09T09:00:00Z", completed_at: "2026-12-11T18:00:00Z",
+      },
+      {
+        id: 111, coordinates: "43.247100, 76.871900", district: "Алмалинский", project_name: "Пилот Алматы",
+        status: "hazardous", fractions: "Ртутные лампы / Батарейки", scale: "small", scale_label: "Мало (1–2 мешка, 1 чел.)",
+        bags_120l: 1, gloves_pairs: 2, estimated_weight_kg: 8.0, estimated_volume_m3: 0.10,
+        is_hazardous: true, hazard_reason: "Опасные элементы питания и разбитые люминесцентные лампы",
+        confirmations_count: 6, is_flagged: false, created_at: "2026-12-12T05:50:00Z",
+      },
+      {
+        id: 112, coordinates: "43.216400, 76.892300", district: "Бостандыкский", project_name: "Чистый двор",
+        status: "rework", work_mode: "paid", payout_amount: 5500, volunteer_hours: 2.5,
+        carrier_slot_id: 2, carrier_slot: "СпецАвтоТБО #2 · Завтра 09:00–11:00",
+        fractions: "Картон / Смешанный ТБО", scale: "medium", scale_label: "Средне (5–8 мешков, 3 чел.)",
+        bags_120l: 6, gloves_pairs: 4, estimated_weight_kg: 44.0, estimated_volume_m3: 0.70,
+        rework_comment: "На контрольном снимке остались мешки возле ограждения",
+        confirmations_count: 2, is_hazardous: false, is_flagged: false, created_at: "2026-12-11T11:30:00Z",
+      },
+      {
+        id: 113, coordinates: "43.260200, 76.948500", district: "Центр", project_name: "Чистый Есентай",
+        status: "assigned", carrier_slot_id: 1, carrier_slot: "ЭкоЛогистик #4 · Сегодня 18:00–20:00",
+        fractions: "Стекло / Металл", scale: "small", scale_label: "Мало (1–2 мешка, 1 чел.)",
+        bags_120l: 2, gloves_pairs: 2, estimated_weight_kg: 19.0, estimated_volume_m3: 0.28,
+        payout_amount: 2800, volunteer_hours: 1.5, confirmations_count: 2, is_hazardous: false, is_flagged: false,
+        created_at: "2026-12-12T08:05:00Z",
+      },
+      {
+        id: 114, coordinates: "43.258900, 76.921200", district: "Центр", project_name: "Пилот Алматы",
+        status: "rejected", fractions: "Смешанный ТБО", scale: "small", scale_label: "Мало (1–2 мешка, 1 чел.)",
+        bags_120l: 2, gloves_pairs: 2, estimated_weight_kg: 12.0, estimated_volume_m3: 0.20,
+        rejection_reason: "Дубликат соседней заявки в радиусе 25 м",
+        confirmations_count: 1, is_hazardous: false, is_flagged: false, created_at: "2026-12-11T07:10:00Z",
+      },
     ],
     tasks: [
       {
@@ -170,19 +217,23 @@ window.EcoApp = (() => {
     }, 3400);
   }
 
+  let lastConnState = "loading";
+
   function setConnectionState(state) {
+    lastConnState = state;
     const pill = document.getElementById("api-conn-pill");
     const lbl = document.getElementById("api-conn-label");
     if (!pill || !lbl) return;
     pill.classList.remove("online", "offline");
+    const t = window.EcoI18n ? window.EcoI18n.t : null;
     if (state === "online") {
       pill.classList.add("online");
-      lbl.textContent = "API: ОНЛАЙН";
+      lbl.textContent = t ? t("conn_online") : "Сервер: в сети";
     } else if (state === "sandbox") {
-      lbl.textContent = "SANDBOX";
+      lbl.textContent = t ? t("conn_sandbox") : "Демо-режим";
     } else {
       pill.classList.add("offline");
-      lbl.textContent = "API: ОФЛАЙН";
+      lbl.textContent = t ? t("conn_offline") : "Сервер: не в сети";
     }
   }
 
@@ -304,7 +355,7 @@ window.EcoApp = (() => {
       document.getElementById("create-slot-btn").style.display = "none";
       const logSlotBtn = document.getElementById("logistics-create-slot-btn");
       if (logSlotBtn) logSlotBtn.style.display = "none";
-      if (headerUser) headerUser.textContent = "Вход / B2B";
+      if (headerUser) headerUser.textContent = window.EcoI18n ? window.EcoI18n.t("btn_login_default") : "Вход / Бизнес";
     }
   }
 
@@ -2074,6 +2125,122 @@ window.EcoApp = (() => {
         showToast(err.message, "error");
       }
     });
+
+    if (window.EcoI18n) window.EcoI18n.applyDom();
+
+    window.addEventListener("eco:langchange", () => {
+      setConnectionState(lastConnState);
+      if (currentUser) {
+        const headerUser = document.getElementById("header-user-label");
+        if (headerUser) {
+          const shortName = (currentUser.NS || currentUser.Email).split(" ")[0];
+          const roleText = window.EcoI18n ? window.EcoI18n.roleLabel(currentUser.role) : currentUser.role;
+          headerUser.textContent = `${shortName} · ${roleText}`;
+        }
+      } else {
+        const headerUser = document.getElementById("header-user-label");
+        if (headerUser && window.EcoI18n) headerUser.textContent = window.EcoI18n.t("btn_login_default");
+      }
+      if (allProblemsList.length) {
+        window.EcoMap.renderMarkers(allProblemsList, openProblemDetail);
+        renderDispatchRail();
+        applyProblemFilters();
+      }
+      loadSlots();
+      const activeTab = document.querySelector(".tab-content.active");
+      if (activeTab?.id === "logistics-tab") loadLogistics();
+      if (activeTab?.id === "esg-tab") {
+        loadEsgReport();
+        loadOrganizations();
+      }
+      if (activeTab?.id === "audit-tab") {
+        renderStateMachineDiagram();
+        loadAuditLogs();
+      }
+      sweepDynamicI18n();
+    });
+
+    function sweepDynamicI18n() {
+      if (!window.EcoI18n) return;
+      const isEn = window.EcoI18n.getLang() === "en";
+      const MAP_EN = [
+        ["Очередь точек", "Point Queue"],
+        ["Открыть досье", "Open dossier"],
+        ["Локация", "Locate"],
+        ["На карте", "Locate"],
+        ["Слот не назначен", "No slot assigned"],
+        ["не назначен", "not assigned"],
+        ["Слот:", "Slot:"],
+        ["Оценка:", "Est.:"],
+        ["Факт:", "Actual:"],
+        ["подтв.", "conf."],
+        ["меш.", "bags"],
+        ["мест", "seats"],
+        ["заданий", "tasks"],
+        ["задания", "tasks"],
+        ["задание", "task"],
+        ["Зафиксирована", "Reported"],
+        ["Проверена", "Verified"],
+        ["Назначен слот", "Slot assigned"],
+        ["В работе", "In progress"],
+        ["На проверке", "Review pending"],
+        ["На доработке", "Rework"],
+        ["Вывоз подтверждён", "Pickup confirmed"],
+        ["Опасные отходы", "Hazardous waste"],
+        ["Отклонена", "Rejected"],
+        ["Закрыть", "Close"],
+        ["Свободно", "Open"],
+        ["Заполнен", "Full"],
+        ["Закрыт", "Closed"],
+        ["не измерялось", "not measured"],
+        ["кг", "kg"],
+        ["ч", "h"],
+      ];
+      const MAP_RU = [
+        ["SANDBOX", "Демо-режим"],
+        ["API", "Сервер"],
+        ["ESG", "Эко-аудит"],
+        ["B2B", "Бизнес"],
+        ["GPS", "Координаты"],
+        ["SHA-256", "Цифровой отпечаток"],
+        ["CSV", "таблицу"],
+        ["PDF", "документ"],
+        ["OSM", "Карта улиц"],
+        ["RPT", "ЗАЯВ"],
+        ["VRF", "ПРОВ"],
+        ["ASN", "СЛОТ"],
+        ["WRK", "РАБ"],
+        ["REV", "ПРИЁМ"],
+        ["RWK", "ДОРАБ"],
+        ["CMP", "ГОТ"],
+        ["HAZ", "ОПАСН"],
+        ["REJ", "ОТКЛ"],
+        ["EcoVolunteers", "ЭкоВолонтёры"],
+        ["GreenLine Almaty", "Зелёная Линия Алматы"],
+        ["TechCorp", "ТехКорп"],
+      ];
+      const dict = isEn ? MAP_EN : MAP_RU;
+      const root = document.querySelector("main");
+      if (!root) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        let txt = node.nodeValue;
+        if (!txt || !txt.trim()) continue;
+        let next = window.EcoI18n.tr(txt);
+        for (const [src, dst] of dict) {
+          if (next.includes(src)) next = next.split(src).join(dst);
+        }
+        if (next !== txt) node.nodeValue = next;
+      }
+    }
+
+    const mo = new MutationObserver(() => {
+      clearTimeout(mo._t);
+      mo._t = setTimeout(sweepDynamicI18n, 60);
+    });
+    const mainEl = document.querySelector("main");
+    if (mainEl) mo.observe(mainEl, { childList: true, subtree: true });
 
     window.EcoMap.init();
     checkAuthStatus();

@@ -42,7 +42,12 @@ window.EcoMap = (() => {
     const el = document.getElementById("map-cursor-telemetry");
     if (!el || !map) return;
     const z = map.getZoom().toFixed(1);
-    el.textContent = `${lat.toFixed(6)}° N · ${lng.toFixed(6)}° E · Z ${z}`;
+    const isEn = window.EcoI18n && window.EcoI18n.getLang() === "en";
+    if (isEn) {
+      el.textContent = `${lat.toFixed(6)}° N · ${lng.toFixed(6)}° E · Z ${z}`;
+    } else {
+      el.textContent = `${lat.toFixed(6)}° с. ш. · ${lng.toFixed(6)}° в. д. · М ${z}`;
+    }
   }
 
   function init() {
@@ -161,34 +166,43 @@ window.EcoMap = (() => {
       const parts = (prob.coordinates || "").split(",").map((x) => parseFloat(x.trim()));
       if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return;
 
-      const meta = STATUS_META[prob.status] || STATUS_META.reported;
+      const meta = window.EcoI18n
+        ? window.EcoI18n.statusMeta(prob.status)
+        : (STATUS_META[prob.status] || STATUS_META.reported);
+      const isEn = window.EcoI18n && window.EcoI18n.getLang() === "en";
+      const tr = window.EcoI18n ? window.EcoI18n.tr : (s) => s;
       const el = document.createElement("button");
       el.type = "button";
-      el.setAttribute("aria-label", `Точка #${prob.id}: ${meta.text}`);
+      el.setAttribute("aria-label", `${isEn ? "Point" : "Точка"} #${prob.id}: ${meta.text}`);
       el.style.cssText = `
-        min-width: 30px; height: 22px; padding: 0 6px; border-radius: 2px;
-        background: ${meta.color}; border: 1.5px solid #f8f6f0;
-        box-shadow: 0 1px 4px rgba(19, 22, 20, 0.35);
-        color: #f8f6f0; font-family: "IBM Plex Mono", monospace; font-size: 10.5px; font-weight: 600;
+        min-width: 30px; height: 22px; padding: 0 7px; border-radius: 999px;
+        background: ${meta.color}; border: 1.5px solid #fbfaf8;
+        box-shadow: 0 1px 4px rgba(25, 55, 65, 0.28);
+        color: #fbfaf8; font-family: "PP Neue Montreal", "Neue Montreal", "Onest", "Inter", sans-serif; font-size: 10px; font-weight: 600;
         display: flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer;
       `;
       el.textContent = `${meta.code}·${prob.id}`;
 
       const esc = window.EcoApp ? window.EcoApp.esc : (s) => String(s || "");
+      const unitKg = isEn ? "kg" : "кг";
+      const slotFallback = isEn ? "not assigned" : "не назначен";
+      const estLabel = isEn ? "Est." : "Оценка";
+      const slotLabel = isEn ? "Slot" : "Слот";
+      const btnLabel = isEn ? "Open dossier" : "Открыть досье";
       const popup = new maplibregl.Popup({ offset: 14 }).setHTML(`
-        <div style="min-width:205px;font-family:'IBM Plex Sans',sans-serif;color:#151815;">
-          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(21,24,21,0.14);padding-bottom:4px;margin-bottom:6px;">
-            <strong style="font-family:'IBM Plex Mono',monospace;font-size:12px;">#${prob.id} · ${meta.code}</strong>
-            <span style="font-size:11px;color:#494d46;">${esc(prob.district)}</span>
+        <div style="min-width:210px;font-family:'PP Neue Montreal','Neue Montreal','Onest','Inter',sans-serif;color:#193741;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(25,55,65,0.14);padding-bottom:4px;margin-bottom:6px;">
+            <strong style="font-size:12px;">№${prob.id} · ${meta.code}</strong>
+            <span style="font-size:11px;color:#445960;">${esc(tr(prob.district))}</span>
           </div>
-          <div style="font-size:12.5px;font-weight:600;margin-bottom:3px;">${esc(prob.fractions || "ТБО")}</div>
+          <div style="font-size:12.5px;font-weight:600;margin-bottom:3px;">${esc(tr(prob.fractions || (isEn ? "Mixed waste" : "Смешанные отходы")))}</div>
           <div style="font-size:11.5px;color:${meta.color};font-weight:600;margin-bottom:4px;">${meta.text}</div>
-          <div style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#494d46;">
-            Оценка: ${prob.estimated_weight_kg} кг · Слот: ${esc(prob.carrier_slot || "не назначен")}
+          <div style="font-size:11px;color:#445960;">
+            ${estLabel}: ${prob.estimated_weight_kg} ${unitKg} · ${slotLabel}: ${esc(tr(prob.carrier_slot || slotFallback))}
           </div>
           <button type="button" onclick="window.EcoApp.openProblemDetail(${prob.id})"
-            style="margin-top:8px;background:#0e4d3b;color:#f8f6f0;border:none;padding:7px 10px;border-radius:2px;cursor:pointer;font-size:12px;font-weight:600;width:100%;">
-            Открыть досье
+            style="margin-top:8px;background:#193741;color:#ebe7e1;border:none;padding:7px 12px;border-radius:999px;cursor:pointer;font-size:12px;font-weight:600;width:100%;">
+            ${btnLabel}
           </button>
         </div>
       `);

@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#193741" />
-    <title>EcoVolunteers — Диспетчерский контур ТБО и ESG-аудит</title>
+    <title>ЭкоВолонтёры — Диспетчерский контур вывоза и экологического аудита</title>
 
     <link rel="manifest" href="/frontend/manifest.json" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Onest:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link
@@ -98,14 +98,14 @@
       </symbol>
     </svg>
 
-    <div id="offline-banner" class="offline-banner" role="status" aria-live="polite">
-      ОФЛАЙН-РЕЖИМ // Сетевое соединение отсутствует. Отображаются локально кэшированные данные.
+    <div id="offline-banner" class="offline-banner" role="status" aria-live="polite" data-i18n="offline_banner">
+      АВТОНОМНЫЙ РЕЖИМ · Сетевое соединение отсутствует. Отображаются локально сохранённые данные.
     </div>
     <div id="sandbox-banner" class="sandbox-banner" role="status" style="display:none">
       <span>
-        <strong class="mono">SANDBOX PREVIEW</strong> — API недоступен, отображается локальный демонстрационный срез (изменения не сохраняются на сервер).
+        <strong class="mono" data-i18n="sandbox_title">ДЕМО-РЕЖИМ</strong><span data-i18n="sandbox_desc"> — Сервер недоступен, отображаются вымышленные демонстрационные данные (изменения не сохраняются).</span>
       </span>
-      <button type="button" class="btn-inline-light" onclick="window.EcoApp.disableSandboxMode()">Переподключить API</button>
+      <button type="button" class="btn-inline-light" data-i18n="sandbox_retry" onclick="window.EcoApp.disableSandboxMode()">Переподключить сервер</button>
     </div>
     <div id="toast" role="status" aria-live="polite"></div>
 
@@ -121,8 +121,8 @@
             <path d="M11 26.5C14.5 24.8 21.5 24.8 25 26.5" stroke="#eac486" stroke-width="0.9" stroke-linecap="round" />
           </svg>
           <div class="brand-text">
-            <span class="brand-name">EcoVolunteers</span>
-            <span class="brand-sub">АЛМАТЫ · ГИС-КОНТУР И ESG-АУДИТ</span>
+            <span class="brand-name" data-i18n="brand_name">ЭкоВолонтёры</span>
+            <span class="brand-sub" data-i18n="brand_sub">АЛМАТЫ · КАРТА И ЭКОЛОГИЧЕСКИЙ АУДИТ</span>
           </div>
         </div>
       </div>
@@ -131,46 +131,51 @@
         <button type="button" class="tab-btn active" data-tab="map-tab" onclick="window.EcoApp.openTab('map-tab', this)">
           <svg class="icon"><use href="#ic-map" /></svg>
           <span class="nav-idx mono">01</span>
-          <span>Карта и контур</span>
+          <span data-i18n="nav_map">Карта и контур</span>
         </button>
         <button type="button" class="tab-btn" data-tab="volunteers-tab" onclick="window.EcoApp.openTab('volunteers-tab', this)">
           <svg class="icon"><use href="#ic-ledger" /></svg>
           <span class="nav-idx mono">02</span>
-          <span>Реестр</span>
+          <span data-i18n="nav_ledger">Реестр</span>
           <span class="nav-count mono" id="nav-count-problems">0</span>
         </button>
         <button type="button" class="tab-btn" data-tab="logistics-tab" onclick="window.EcoApp.openTab('logistics-tab', this)">
           <svg class="icon"><use href="#ic-truck" /></svg>
           <span class="nav-idx mono">03</span>
-          <span>Логистика</span>
+          <span data-i18n="nav_logistics">Логистика</span>
           <span class="nav-count mono" id="nav-count-slots">0</span>
         </button>
         <button type="button" class="tab-btn" data-tab="esg-tab" onclick="window.EcoApp.openTab('esg-tab', this)">
           <svg class="icon"><use href="#ic-chart" /></svg>
           <span class="nav-idx mono">04</span>
-          <span>ESG-аналитика</span>
+          <span data-i18n="nav_esg">Эко-аналитика</span>
         </button>
         <button type="button" class="tab-btn" data-tab="audit-tab" onclick="window.EcoApp.openTab('audit-tab', this)">
           <svg class="icon"><use href="#ic-shield" /></svg>
           <span class="nav-idx mono">05</span>
-          <span>Аудит</span>
+          <span data-i18n="nav_audit">Аудит</span>
         </button>
       </nav>
 
       <div class="header-actions">
-        <div class="conn-pill mono" id="api-conn-pill" title="Состояние подключения к FastAPI">
+        <div class="lang-switch" role="group" aria-label="Язык интерфейса">
+          <button type="button" class="lang-btn active" data-lang="ru" onclick="window.EcoI18n.setLang('ru')">РУС</button>
+          <button type="button" class="lang-btn" data-lang="en" onclick="window.EcoI18n.setLang('en')">EN</button>
+        </div>
+
+        <div class="conn-pill mono" id="api-conn-pill" title="Состояние подключения к серверу">
           <span class="conn-dot"></span>
-          <span id="api-conn-label">API...</span>
+          <span id="api-conn-label" data-i18n="conn_loading">Сервер...</span>
         </div>
 
         <button type="button" class="btn btn-capture-header" aria-label="Зафиксировать точку" onclick="window.EcoApp.triggerCameraCapture()">
           <svg class="icon"><use href="#ic-camera" /></svg>
-          <span>Фиксация</span>
+          <span data-i18n="btn_capture">Фиксация</span>
         </button>
 
         <button type="button" class="btn-profile-header" id="header-profile-btn" aria-label="Открыть профиль и вход" onclick="window.EcoApp.toggleSidebar()">
           <svg class="icon"><use href="#ic-user" /></svg>
-          <span id="header-user-label">Вход / B2B</span>
+          <span id="header-user-label" data-i18n="btn_login_default">Вход / Бизнес</span>
         </button>
       </div>
     </header>
@@ -178,20 +183,20 @@
     <!-- TELEMETRY TICKER RIBBON -->
     <div class="telemetry-ribbon" aria-label="Оперативная сводка">
       <div class="ribbon-metrics mono">
-        <span class="ribbon-item">АКТИВНЫХ: <strong id="stat-active">0</strong></span>
+        <span class="ribbon-item"><span data-i18n="rib_active">АКТИВНЫХ:</span> <strong id="stat-active">0</strong></span>
         <span class="ribbon-sep">/</span>
-        <span class="ribbon-item">НА ПРИЁМКЕ: <strong id="stat-review">0</strong></span>
+        <span class="ribbon-item"><span data-i18n="rib_review">НА ПРИЁМКЕ:</span> <strong id="stat-review">0</strong></span>
         <span class="ribbon-sep">/</span>
-        <span class="ribbon-item ribbon-hazard">СПЕЦРЕЕСТР (HAZ): <strong id="stat-hazard">0</strong></span>
+        <span class="ribbon-item ribbon-hazard"><span data-i18n="rib_hazard">ОПАСНЫЙ РЕЕСТР:</span> <strong id="stat-hazard">0</strong></span>
         <span class="ribbon-sep">/</span>
-        <span class="ribbon-item">ЗАВЕРШЕНО: <strong id="stat-picked">0</strong></span>
+        <span class="ribbon-item"><span data-i18n="rib_done">ЗАВЕРШЕНО:</span> <strong id="stat-picked">0</strong></span>
         <span class="ribbon-sep">/</span>
-        <span class="ribbon-item">ФАКТ. ВЫВОЗ: <strong id="stat-kg">0</strong> КГ</span>
+        <span class="ribbon-item"><span data-i18n="rib_kg">ФАКТ. ВЫВОЗ:</span> <strong id="stat-kg">0</strong> <span data-i18n="rib_kg_unit">КГ</span></span>
         <span class="ribbon-sep">/</span>
-        <span class="ribbon-item">СЛОТЫ ТБО: <strong id="stat-open-slots">0</strong> ОТКР.</span>
+        <span class="ribbon-item"><span data-i18n="rib_slots">СЛОТЫ ВЫВОЗА:</span> <strong id="stat-open-slots">0</strong> <span data-i18n="rib_open">ОТКР.</span></span>
       </div>
       <div class="ribbon-hints mono">
-        <span>КЛАВИШИ: [1–5] МОДУЛИ · [N] ФИКСАЦИЯ · [ESC] ЗАКРЫТЬ</span>
+        <span data-i18n="rib_hints">КЛАВИШИ: [1–5] РАЗДЕЛЫ · [Н] ФИКСАЦИЯ · [ВЫХ] ЗАКРЫТЬ</span>
       </div>
     </div>
 
@@ -201,10 +206,10 @@
         <!-- Editorial Art Deco / Swiss Poster Banner -->
         <div class="alpine-hero" aria-label="Концепция чистоты предгорий Алматы">
           <div class="alpine-hero-copy">
-            <span class="alpine-kicker">Заилийский Алатау · 43.24° N</span>
-            <h1 class="alpine-title">Чистота города у подножия гор</h1>
-            <p class="alpine-lead">
-              Реестр экологических точек, верифицированная логистика вывоза ТБО и прозрачный ESG-аудит Алматы.
+            <span class="alpine-kicker" data-i18n="hero_kicker">Заилийский Алатау · 43.24° с. ш.</span>
+            <h1 class="alpine-title" data-i18n="hero_title">Чистота города у подножия гор</h1>
+            <p class="alpine-lead" data-i18n="hero_lead">
+              Реестр экологических точек, проверенная логистика вывоза отходов и прозрачный экологический аудит Алматы.
             </p>
           </div>
           <svg class="alpine-poster-svg" viewBox="0 0 560 120" fill="none" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -249,38 +254,38 @@
 
             <!-- Top-left: District fly-to selector -->
             <div class="map-hud map-hud-top-left" role="group" aria-label="Переход по районам">
-              <button type="button" class="hud-chip active" data-district="" onclick="window.EcoApp.selectMapDistrict('', this)">Весь город</button>
-              <button type="button" class="hud-chip" data-district="Алмалинский" onclick="window.EcoApp.selectMapDistrict('Алмалинский', this)">Алмалинский</button>
-              <button type="button" class="hud-chip" data-district="Бостандыкский" onclick="window.EcoApp.selectMapDistrict('Бостандыкский', this)">Бостандыкский</button>
-              <button type="button" class="hud-chip" data-district="Медеуский" onclick="window.EcoApp.selectMapDistrict('Медеуский', this)">Медеуский</button>
-              <button type="button" class="hud-chip" data-district="Центр" onclick="window.EcoApp.selectMapDistrict('Центр', this)">Центр</button>
+              <button type="button" class="hud-chip active" data-district="" data-i18n="dist_all" onclick="window.EcoApp.selectMapDistrict('', this)">Весь город</button>
+              <button type="button" class="hud-chip" data-district="Алмалинский" data-i18n="dist_alm" onclick="window.EcoApp.selectMapDistrict('Алмалинский', this)">Алмалинский</button>
+              <button type="button" class="hud-chip" data-district="Бостандыкский" data-i18n="dist_bos" onclick="window.EcoApp.selectMapDistrict('Бостандыкский', this)">Бостандыкский</button>
+              <button type="button" class="hud-chip" data-district="Медеуский" data-i18n="dist_med" onclick="window.EcoApp.selectMapDistrict('Медеуский', this)">Медеуский</button>
+              <button type="button" class="hud-chip" data-district="Центр" data-i18n="dist_ctr" onclick="window.EcoApp.selectMapDistrict('Центр', this)">Центр</button>
             </div>
 
             <!-- Top-right: Layer toggles & basemap style -->
             <div class="map-hud map-hud-top-right">
               <div class="hud-group" role="group" aria-label="Слои статусов">
-                <button type="button" class="hud-toggle active" id="layer-active" onclick="window.EcoApp.toggleMapLayer('active', this)">Активные</button>
-                <button type="button" class="hud-toggle active" id="layer-hazard" onclick="window.EcoApp.toggleMapLayer('hazard', this)">Опасные</button>
-                <button type="button" class="hud-toggle active" id="layer-done" onclick="window.EcoApp.toggleMapLayer('done', this)">Завершённые</button>
+                <button type="button" class="hud-toggle active" id="layer-active" data-i18n="layer_active" onclick="window.EcoApp.toggleMapLayer('active', this)">Активные</button>
+                <button type="button" class="hud-toggle active" id="layer-hazard" data-i18n="layer_hazard" onclick="window.EcoApp.toggleMapLayer('hazard', this)">Опасные</button>
+                <button type="button" class="hud-toggle active" id="layer-done" data-i18n="layer_done" onclick="window.EcoApp.toggleMapLayer('done', this)">Завершённые</button>
               </div>
               <div class="hud-group" role="group" aria-label="Подложка карты">
-                <button type="button" class="hud-toggle active" data-style="liberty" onclick="window.EcoApp.setMapStyle('liberty', this)">Вектор</button>
-                <button type="button" class="hud-toggle" data-style="osm" onclick="window.EcoApp.setMapStyle('osm', this)">OSM</button>
-                <button type="button" class="hud-toggle" data-style="blueprint" onclick="window.EcoApp.setMapStyle('blueprint', this)">Контур</button>
+                <button type="button" class="hud-toggle active" data-style="liberty" data-i18n="style_vector" onclick="window.EcoApp.setMapStyle('liberty', this)">Вектор</button>
+                <button type="button" class="hud-toggle" data-style="osm" data-i18n="style_osm" onclick="window.EcoApp.setMapStyle('osm', this)">Карта улиц</button>
+                <button type="button" class="hud-toggle" data-style="blueprint" data-i18n="style_blueprint" onclick="window.EcoApp.setMapStyle('blueprint', this)">Контур</button>
               </div>
             </div>
 
             <!-- Bottom-left: Live coordinates telemetry -->
             <div class="map-hud map-hud-bottom-left mono" id="map-cursor-telemetry">
-              43.238900° N · 76.889700° E · Z 12.5
+              43.238900° с. ш. · 76.889700° в. д. · М 12.5
             </div>
 
             <!-- Legend strip -->
             <div class="map-legend mono" aria-label="Легенда карты">
-              <span><i class="lg-dot" style="background:#9b7438"></i> RPT</span>
-              <span><i class="lg-dot" style="background:#2b5f70"></i> VRF/WRK</span>
-              <span><i class="lg-dot" style="background:#193741"></i> ASN/CMP</span>
-              <span><i class="lg-dot" style="background:#a43b31"></i> HAZ</span>
+              <span><i class="lg-dot" style="background:#9b7438"></i> <span data-i18n="lg_rpt">ЗАЯВ</span></span>
+              <span><i class="lg-dot" style="background:#2b5f70"></i> <span data-i18n="lg_vrf">ПРОВ/РАБ</span></span>
+              <span><i class="lg-dot" style="background:#193741"></i> <span data-i18n="lg_asn">СЛОТ/ГОТ</span></span>
+              <span><i class="lg-dot" style="background:#a43b31"></i> <span data-i18n="lg_haz">ОПАСН</span></span>
             </div>
 
             <input
@@ -301,25 +306,25 @@
           <aside class="dispatch-rail" aria-label="Оперативная очередь точек">
             <div class="rail-header">
               <div>
-                <div class="eyebrow mono">ОПЕРАТИВНЫЙ ПОТОК</div>
-                <h2>Очередь точек</h2>
+                <div class="eyebrow mono" data-i18n="rail_eyebrow">ОПЕРАТИВНЫЙ ПОТОК</div>
+                <h2 data-i18n="rail_title">Очередь точек</h2>
               </div>
               <button type="button" class="btn btn-sm" onclick="window.EcoApp.openProblemModal()">
                 <svg class="icon"><use href="#ic-plus" /></svg>
-                <span>Заявка</span>
+                <span data-i18n="rail_new">Заявка</span>
               </button>
             </div>
 
             <div class="rail-controls">
               <div class="input-with-icon">
                 <svg class="icon"><use href="#ic-search" /></svg>
-                <input type="text" id="rail-search" placeholder="Поиск #ID, фракция, район..." oninput="window.EcoApp.renderDispatchRail()" />
+                <input type="text" id="rail-search" data-i18n-placeholder="rail_search" placeholder="Поиск №, фракция, район..." oninput="window.EcoApp.renderDispatchRail()" />
               </div>
               <div class="rail-seg-tabs" role="tablist">
-                <button type="button" class="seg-btn active" onclick="window.EcoApp.setRailFilter('all', this)">Все</button>
-                <button type="button" class="seg-btn" onclick="window.EcoApp.setRailFilter('attention', this)">В работе</button>
-                <button type="button" class="seg-btn" onclick="window.EcoApp.setRailFilter('review', this)">Приёмка</button>
-                <button type="button" class="seg-btn" onclick="window.EcoApp.setRailFilter('hazardous', this)">Опасные</button>
+                <button type="button" class="seg-btn active" data-i18n="rail_all" onclick="window.EcoApp.setRailFilter('all', this)">Все</button>
+                <button type="button" class="seg-btn" data-i18n="rail_work" onclick="window.EcoApp.setRailFilter('attention', this)">В работе</button>
+                <button type="button" class="seg-btn" data-i18n="rail_review" onclick="window.EcoApp.setRailFilter('review', this)">Приёмка</button>
+                <button type="button" class="seg-btn" data-i18n="rail_haz" onclick="window.EcoApp.setRailFilter('hazardous', this)">Опасные</button>
               </div>
             </div>
 
@@ -335,22 +340,22 @@
       <section id="volunteers-tab" class="tab-content" aria-label="Реестр заявок и машина состояний">
         <div class="section-head">
           <div>
-            <div class="eyebrow mono">МОДУЛЬ 02 // LIFECYCLE LEDGER</div>
-            <h2>Реестр и машина состояний заявок</h2>
-            <p>Полный контроль жизненного цикла: от фиксации жителем до привязки слота ТБО и подтверждения вывоза.</p>
+            <div class="eyebrow mono" data-i18n="sec2_eyebrow">РАЗДЕЛ 02 · ЖУРНАЛ ЖИЗНЕННОГО ЦИКЛА</div>
+            <h2 data-i18n="sec2_title">Реестр и этапы заявок</h2>
+            <p data-i18n="sec2_desc">Полный контроль жизненного цикла: от фиксации жителем до привязки слота вывоза и подтверждения уборки.</p>
           </div>
           <div class="section-actions">
             <div class="view-switcher" role="group" aria-label="Режим отображения">
-              <button type="button" class="view-btn active" id="view-btn-table" onclick="window.EcoApp.setTasksViewMode('table', this)">Таблица</button>
-              <button type="button" class="view-btn" id="view-btn-kanban" onclick="window.EcoApp.setTasksViewMode('kanban', this)">Канбан-пайплайн</button>
+              <button type="button" class="view-btn active" id="view-btn-table" data-i18n="view_table" onclick="window.EcoApp.setTasksViewMode('table', this)">Таблица</button>
+              <button type="button" class="view-btn" id="view-btn-kanban" data-i18n="view_kanban" onclick="window.EcoApp.setTasksViewMode('kanban', this)">Доска этапов</button>
             </div>
             <button type="button" class="btn btn-outline" onclick="window.EcoApp.openProblemModal()">
               <svg class="icon"><use href="#ic-plus" /></svg>
-              <span>Новая точка</span>
+              <span data-i18n="btn_new_point">Новая точка</span>
             </button>
             <button type="button" class="btn" id="create-slot-btn" style="display:none" onclick="window.EcoApp.openSlotModal()">
               <svg class="icon"><use href="#ic-truck" /></svg>
-              <span>+ Слот перевозчика</span>
+              <span data-i18n="btn_new_slot">+ Слот перевозчика</span>
             </button>
           </div>
         </div>
@@ -359,36 +364,36 @@
         <div class="status-strip" id="tasks-status-strip" role="group" aria-label="Быстрый фильтр по статусу"></div>
 
         <div class="filters-bar">
-          <input type="text" id="tasks-search-input" placeholder="Поиск #ID, фракция, слот..." oninput="window.EcoApp.applyProblemFilters()" />
+          <input type="text" id="tasks-search-input" data-i18n-placeholder="filter_search_tasks" placeholder="Поиск №, фракция, слот..." oninput="window.EcoApp.applyProblemFilters()" />
           <select id="tasks-status-filter" aria-label="Фильтр по статусу" onchange="window.EcoApp.loadProblems()">
-            <option value="">Все статусы</option>
-            <option value="reported">reported — Зафиксирована</option>
-            <option value="verified">verified — Проверена</option>
-            <option value="assigned">assigned — Назначен слот</option>
-            <option value="in_progress">in_progress — В работе</option>
-            <option value="review_pending">review_pending — На проверке</option>
-            <option value="rework">rework — На доработке</option>
-            <option value="completed">completed — Завершена</option>
-            <option value="hazardous">hazardous — Спецреестр</option>
-            <option value="rejected">rejected — Отклонена</option>
+            <option value="" data-i18n="filter_all_statuses">Все статусы</option>
+            <option value="reported" data-i18n="st_reported">Зафиксирована</option>
+            <option value="verified" data-i18n="st_verified">Проверена</option>
+            <option value="assigned" data-i18n="st_assigned">Назначен слот</option>
+            <option value="in_progress" data-i18n="st_in_progress">В работе</option>
+            <option value="review_pending" data-i18n="st_review_pending">На проверке</option>
+            <option value="rework" data-i18n="st_rework">На доработке</option>
+            <option value="completed" data-i18n="st_completed">Вывоз подтверждён</option>
+            <option value="hazardous" data-i18n="st_hazardous">Спецреестр опасных</option>
+            <option value="rejected" data-i18n="st_rejected">Отклонена</option>
           </select>
           <select id="tasks-district-filter" aria-label="Фильтр по району" onchange="window.EcoApp.loadProblems()">
-            <option value="">Все районы</option>
-            <option value="Алмалинский">Алмалинский</option>
-            <option value="Бостандыкский">Бостандыкский</option>
-            <option value="Медеуский">Медеуский</option>
-            <option value="Центр">Центр</option>
+            <option value="" data-i18n="filter_all_districts">Все районы</option>
+            <option value="Алмалинский" data-i18n="dist_alm">Алмалинский</option>
+            <option value="Бостандыкский" data-i18n="dist_bos">Бостандыкский</option>
+            <option value="Медеуский" data-i18n="dist_med">Медеуский</option>
+            <option value="Центр" data-i18n="dist_ctr">Центр</option>
           </select>
           <select id="tasks-scale-filter" aria-label="Фильтр по масштабу" onchange="window.EcoApp.applyProblemFilters()">
-            <option value="">Любой масштаб</option>
-            <option value="small">Мало (1–2 мешка)</option>
-            <option value="medium">Средне (5–8 мешков)</option>
-            <option value="large">Крупно (грузовик)</option>
+            <option value="" data-i18n="filter_any_scale">Любой масштаб</option>
+            <option value="small" data-i18n="sc_small">Мало (1–2 мешка)</option>
+            <option value="medium" data-i18n="sc_medium">Средне (5–8 мешков)</option>
+            <option value="large" data-i18n="sc_large">Крупно (грузовик)</option>
           </select>
           <select id="tasks-sort-select" aria-label="Сортировка" onchange="window.EcoApp.applyProblemFilters()">
-            <option value="id_desc">Сначала новые (#ID)</option>
-            <option value="weight_desc">По весу (убыв.)</option>
-            <option value="confirm_desc">По подтверждениям</option>
+            <option value="id_desc" data-i18n="sort_newest">Сначала новые (№)</option>
+            <option value="weight_desc" data-i18n="sort_weight">По весу (убыв.)</option>
+            <option value="confirm_desc" data-i18n="sort_confirm">По подтверждениям</option>
           </select>
         </div>
 
@@ -400,18 +405,18 @@
       <section id="logistics-tab" class="tab-content" aria-label="Слоты перевозчиков и волонтёрские бригады">
         <div class="section-head">
           <div>
-            <div class="eyebrow mono">МОДУЛЬ 03 // CARRIER SLOTS &amp; FIELD BRIGADES</div>
-            <h2>Логистика вывоза ТБО и полевые бригады</h2>
-            <p>Принцип «собрали → забрали»: контроль пропускной способности рейсов ТБО и формирование команд исполнителей.</p>
+            <div class="eyebrow mono" data-i18n="sec3_eyebrow">РАЗДЕЛ 03 · СЛОТЫ И ПОЛЕВЫЕ БРИГАДЫ</div>
+            <h2 data-i18n="sec3_title">Логистика вывоза и полевые бригады</h2>
+            <p data-i18n="sec3_desc">Принцип «собрали → забрали»: контроль вместимости рейсов вывоза и формирование команд исполнителей.</p>
           </div>
           <div class="section-actions">
             <button type="button" class="btn btn-outline" id="create-task-btn" onclick="window.EcoApp.openTaskModal()">
               <svg class="icon"><use href="#ic-plus" /></svg>
-              <span>Полевое задание</span>
+              <span data-i18n="btn_field_task">Полевое задание</span>
             </button>
             <button type="button" class="btn" id="logistics-create-slot-btn" style="display:none" onclick="window.EcoApp.openSlotModal()">
               <svg class="icon"><use href="#ic-truck" /></svg>
-              <span>+ Слот перевозчика</span>
+              <span data-i18n="btn_new_slot">+ Слот перевозчика</span>
             </button>
           </div>
         </div>
@@ -421,8 +426,8 @@
           <div class="panel-box">
             <div class="panel-head">
               <div>
-                <span class="eyebrow mono">ГРАФИК ВЫВОЗА</span>
-                <h3>Слоты перевозчиков ТБО</h3>
+                <span class="eyebrow mono" data-i18n="slots_eyebrow">ГРАФИК ВЫВОЗА</span>
+                <h3 data-i18n="slots_title">Слоты перевозчиков</h3>
               </div>
               <span class="badge mono" id="slots-utilization-badge">0 / 0 мест</span>
             </div>
@@ -435,8 +440,8 @@
           <div class="panel-box">
             <div class="panel-head">
               <div>
-                <span class="eyebrow mono">КООРДИНАЦИЯ КОМАНД</span>
-                <h3>Полевые задания и бригады</h3>
+                <span class="eyebrow mono" data-i18n="tasks_eyebrow">КООРДИНАЦИЯ КОМАНД</span>
+                <h3 data-i18n="tasks_title">Полевые задания и бригады</h3>
               </div>
               <span class="badge mono" id="tasks-count-badge">0 заданий</span>
             </div>
@@ -447,22 +452,22 @@
         </div>
       </section>
 
-      <!-- 04. ESG-АНАЛИТИКА И B2B ПОРТАЛ -->
-      <section id="esg-tab" class="tab-content" aria-label="ESG отчетность и аналитика">
+      <!-- 04. ЭКО-АНАЛИТИКА И КОРПОРАТИВНЫЙ ПОРТАЛ -->
+      <section id="esg-tab" class="tab-content" aria-label="Экологическая отчётность и аналитика">
         <div class="section-head">
           <div>
-            <div class="eyebrow mono">МОДУЛЬ 04 // VERIFIED ESG TELEMETRY</div>
-            <h2>Верифицированная ESG-отчётность и B2B-аналитика</h2>
-            <p>Учитываются только заявки со статусом completed. Фактический вес не подменяется оценочным расчётом.</p>
+            <div class="eyebrow mono" data-i18n="sec4_eyebrow">РАЗДЕЛ 04 · ЭКОЛОГИЧЕСКАЯ ОТЧЁТНОСТЬ</div>
+            <h2 data-i18n="sec4_title">Экологическая аналитика и корпоративный учёт</h2>
+            <p data-i18n="sec4_desc">Жёсткое разделение прогнозных и фактических объёмов: в отчёт попадают только подтверждённые заявки.</p>
           </div>
           <div class="section-actions">
             <button type="button" class="btn btn-secondary" onclick="window.EcoApp.downloadEsgCsv()">
               <svg class="icon"><use href="#ic-download" /></svg>
-              <span>Выгрузить CSV</span>
+              <span data-i18n="btn_export_csv">Выгрузка таблицы</span>
             </button>
             <button type="button" class="btn" onclick="window.EcoApp.downloadEsgPdf()">
               <svg class="icon"><use href="#ic-download" /></svg>
-              <span>Выгрузить PDF</span>
+              <span data-i18n="btn_export_pdf">Отчёт для печати</span>
             </button>
           </div>
         </div>
@@ -471,11 +476,11 @@
           <input type="date" id="esg-date-from" aria-label="Дата с" onchange="window.EcoApp.loadEsgReport()" />
           <input type="date" id="esg-date-to" aria-label="Дата по" onchange="window.EcoApp.loadEsgReport()" />
           <select id="esg-district" aria-label="Район отчета" onchange="window.EcoApp.loadEsgReport()">
-            <option value="">Все районы</option>
-            <option value="Алмалинский">Алмалинский</option>
-            <option value="Бостандыкский">Бостандыкский</option>
-            <option value="Медеуский">Медеуский</option>
-            <option value="Центр">Центр</option>
+            <option value="" data-i18n="filter_all_districts">Все районы</option>
+            <option value="Алмалинский" data-i18n="dist_alm">Алмалинский</option>
+            <option value="Бостандыкский" data-i18n="dist_bos">Бостандыкский</option>
+            <option value="Медеуский" data-i18n="dist_med">Медеуский</option>
+            <option value="Центр" data-i18n="dist_ctr">Центр</option>
           </select>
           <select id="esg-project" aria-label="Проект отчета" onchange="window.EcoApp.loadEsgReport()">
             <option value="">Все проекты</option>
@@ -487,23 +492,23 @@
 
         <div class="kpi-strip kpi-strip-5">
           <div class="kpi-cell">
-            <div class="kpi-label">Завершённых уборок</div>
+            <div class="kpi-label" data-i18n="kpi_done">Подтверждено вывозов</div>
             <div class="kpi-val" id="esg-confirmed">0</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">Фактический вес</div>
+            <div class="kpi-label" data-i18n="kpi_actual_kg">Факт. вес (кг)</div>
             <div class="kpi-val" id="esg-kg">не измерялось</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">Фактический объём</div>
+            <div class="kpi-label" data-i18n="kpi_actual_m3">Факт. объём (м³)</div>
             <div class="kpi-val" id="esg-vol">не измерялось</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">Часы волонтёров</div>
+            <div class="kpi-label" data-i18n="kpi_hours">Часы волонтёров</div>
             <div class="kpi-val" id="esg-hours">0 ч</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">Выплаты подрядчикам</div>
+            <div class="kpi-label" data-i18n="kpi_est_kg">Выплаты подрядчикам</div>
             <div class="kpi-val" id="esg-payouts">0 ₸</div>
           </div>
         </div>
@@ -512,30 +517,30 @@
         <div class="analytics-grid">
           <div class="chart-card">
             <div class="chart-head">
-              <span class="eyebrow mono">ДИАГРАММА 01</span>
-              <h4>Нагрузка по районам</h4>
+              <span class="eyebrow mono" data-i18n="ch_dist_eyebrow">ГЕОГРАФИЯ</span>
+              <h4 data-i18n="ch_dist_title">Распределение по районам</h4>
             </div>
             <div id="chart-districts" class="chart-body"></div>
           </div>
           <div class="chart-card">
             <div class="chart-head">
-              <span class="eyebrow mono">ДИАГРАММА 02</span>
-              <h4>Морфология фракций ТБО</h4>
+              <span class="eyebrow mono" data-i18n="ch_frac_eyebrow">СОСТАВ ОТХОДОВ</span>
+              <h4 data-i18n="ch_frac_title">Топ фракций отходов</h4>
             </div>
             <div id="chart-fractions" class="chart-body"></div>
           </div>
           <div class="chart-card">
             <div class="chart-head">
-              <span class="eyebrow mono">ДИАГРАММА 03</span>
-              <h4>Аудит: Смета vs Факт (кг)</h4>
+              <span class="eyebrow mono" data-i18n="ch_st_eyebrow">СТАТУСЫ</span>
+              <h4 data-i18n="ch_st_title">Воронка жизненного цикла</h4>
             </div>
             <div id="chart-audit-mass" class="chart-body"></div>
           </div>
         </div>
 
         <div class="methodology-box">
-          <strong class="mono">МЕТОДИКА ВЕРИФИКАЦИИ:</strong>
-          <p id="esg-methodology" style="margin-top:4px;"></p>
+          <strong class="mono" data-i18n="method_eyebrow">МЕТОДОЛОГИЯ ВЕРИФИКАЦИИ:</strong>
+          <p id="esg-methodology" data-i18n="method_text" style="margin-top:4px;"></p>
         </div>
 
         <div class="esg-lower-grid">
@@ -570,11 +575,11 @@
       <section id="audit-tab" class="tab-content" aria-label="Журнал аудита и граф переходов">
         <div class="section-head">
           <div>
-            <div class="eyebrow mono">МОДУЛЬ 05 // IMMUTABLE AUDIT TRAIL</div>
-            <h2>Журнал аудита и граф машины состояний</h2>
-            <p>Критические переходы статусов, GPS-сверка, фиксация хэшей и изменение ролей в системе.</p>
+            <div class="eyebrow mono" data-i18n="sec5_eyebrow">РАЗДЕЛ 05 · НЕИЗМЕНЯЕМЫЙ ЖУРНАЛ</div>
+            <h2 data-i18n="sec5_title">Журнал аудита и схема этапов</h2>
+            <p data-i18n="sec5_desc">Критические переходы статусов, сверка координат, фиксация отпечатков и изменение ролей в системе.</p>
           </div>
-          <button type="button" class="btn btn-outline" onclick="window.EcoApp.loadAuditLogs()">
+          <button type="button" class="btn btn-outline" data-i18n="btn_refresh_audit" onclick="window.EcoApp.loadAuditLogs()">
             Обновить журнал
           </button>
         </div>
@@ -583,40 +588,45 @@
         <div class="panel-box" style="margin-bottom:16px;">
           <div class="panel-head">
             <div>
-              <span class="eyebrow mono">ТОПОЛОГИЯ ПЕРЕХОДОВ</span>
-              <h3>Действующая машина состояний (нажмите узел для фильтрации реестра)</h3>
+              <span class="eyebrow mono" data-i18n="sm_eyebrow">СХЕМА ПЕРЕХОДОВ</span>
+              <h3 data-i18n="sm_title">Действующая схема этапов (нажмите узел для фильтрации реестра)</h3>
             </div>
-            <span class="mono" style="font-size:12px;color:var(--text-muted);">Допуск GPS: &le; 50 м · SHA-256 контроль</span>
+            <span class="mono" style="font-size:12px;color:var(--text-muted);" data-i18n="sm_tol">Допуск координат: ≤ 50 м · контроль целостности</span>
           </div>
           <div id="state-machine-diagram" class="sm-diagram"></div>
         </div>
 
         <div class="filters-bar">
-          <input type="text" id="audit-search" placeholder="Фильтр по событию, сущности (#ID), причине..." oninput="window.EcoApp.filterAuditLogs()" />
+          <input type="text" id="audit-search" data-i18n-placeholder="audit_search" placeholder="Фильтр по событию, сущности (№), причине..." oninput="window.EcoApp.filterAuditLogs()" />
           <select id="audit-action-filter" aria-label="Фильтр по действию" onchange="window.EcoApp.filterAuditLogs()">
-            <option value="">Все события</option>
-            <option value="problem_reported">problem_reported</option>
-            <option value="hazardous_reported">hazardous_reported</option>
-            <option value="problem_verified">problem_verified</option>
-            <option value="slot_assigned">slot_assigned</option>
-            <option value="work_started">work_started</option>
-            <option value="after_photo_submitted">after_photo_submitted</option>
-            <option value="pickup_completed">pickup_completed</option>
-            <option value="sent_to_rework">sent_to_rework</option>
-            <option value="role_changed">role_changed</option>
+            <option value="" data-i18n="audit_all">Все события</option>
+            <option value="problem_reported" data-i18n="st_reported">Зафиксирована</option>
+            <option value="hazardous_reported" data-i18n="st_hazardous">Спецреестр опасных</option>
+            <option value="problem_verified" data-i18n="st_verified">Проверена</option>
+            <option value="slot_assigned" data-i18n="st_assigned">Назначен слот</option>
+            <option value="work_started" data-i18n="st_in_progress">В работе</option>
+            <option value="after_photo_submitted" data-i18n="st_review_pending">На проверке</option>
+            <option value="pickup_completed" data-i18n="st_completed">Вывоз подтверждён</option>
+            <option value="sent_to_rework" data-i18n="st_rework">На доработке</option>
+            <option value="role_changed">Изменение роли</option>
           </select>
         </div>
 
         <div class="ledger-wrap" id="audit-logs-list">
-          <div class="empty-state">Откройте вкладку под ролью Координатор или Администратор для просмотра журнала аудита.</div>
+          <div class="empty-state" data-i18n="audit_hint">Откройте вкладку под ролью Координатор или Администратор для просмотра журнала аудита.</div>
         </div>
       </section>
     </main>
 
+    <!-- FAKE / DEMO DATA DISCLAIMER -->
+    <div class="fake-disclaimer" role="note" data-i18n-html="disclaimer_html">
+      <strong>Внимание:</strong> все заявки, отметки на карте, названия перевозчиков, организации и показатели на этом сайте являются <strong>вымышленными (фейковыми)</strong> демонстрационными данными и созданы исключительно для показа работы платформы.
+    </div>
+
     <footer class="site-footer">
       <div class="footer-meta">
-        <span class="footer-monogram">✦ EcoVolunteers · Реестр вывоза ТБО и ESG-аудита</span>
-        <span class="mono">АЛМАТЫ · 43.2389° N, 76.8897° E</span>
+        <span class="footer-monogram" data-i18n="footer_brand">✦ ЭкоВолонтёры · Реестр вывоза отходов и экологического аудита</span>
+        <span class="mono" data-i18n="footer_coords">АЛМАТЫ · 43.2389° с. ш., 76.8897° в. д.</span>
       </div>
       <div class="footer-links">
         <button type="button" class="btn-link" onclick="window.EcoApp.openLegalModal('privacy')">
@@ -1096,6 +1106,7 @@
 
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script src="/frontend/config.js"></script>
+    <script src="/frontend/js/i18n.js"></script>
     <script src="/frontend/js/api.js"></script>
     <script src="/frontend/js/map.js"></script>
     <script src="/frontend/js/app.js"></script>
